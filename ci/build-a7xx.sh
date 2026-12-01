@@ -15,6 +15,7 @@ sdk=$(xcrun --sdk macosx --show-sdk-version)
 [[ ${sdk%%.*} -ge 27 ]]
 mkdir -p "$runtime_dir" "$artifact"
 python3 build/yoga-vhe-run198/check-ccu-packing.py
+python3 build/yoga-vhe-run203/check-rasterizer.py --cc clang
 
 tar -xzf "$root/runtime/compiler-runtime.tar.gz" -C "$runtime_dir" libAdrenoCompiler.dylib
 (cd "$runtime_dir" && shasum -a 256 -c "$root/runtime/sha256.txt")
@@ -48,7 +49,7 @@ plugin_cdhash=$(awk -F= '$1 == "CDHash" { print $2; exit }' "$out/codesign.txt")
 [[ "$plugin_cdhash" =~ ^[0-9a-f]{40}$ && "$plugin_cdhash" != 042679cdf0cb84f15bce15b776f2b2d3c611247b ]]
 printf 'AdrenoMetal CDHash=%s\nCompiler runtime CDHash=%s\n' "$plugin_cdhash" "$runtime_cdhash" | tee "$out/CDHashes.txt"
 
-archive=AdrenoMetal-a7xx-ccu-fix.tar.gz
+archive=AdrenoMetal-a7xx-zclamp-fix.tar.gz
 tar -czf "$artifact/$archive" -C "$out" AdrenoMetal.bundle CDHashes.txt codesign.txt
 (
     cd "$artifact"

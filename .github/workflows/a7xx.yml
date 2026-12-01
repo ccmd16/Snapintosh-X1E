@@ -1,11 +1,12 @@
 name: Build Yoga A7xx AdrenoMetal
 on:
   push:
-    branches: [main]
+    branches: [main, codex/yoga-a7xx-zclamp]
     paths:
       - .github/workflows/a7xx.yml
       - Snapintosh/**
       - build/yoga-vhe-run198/check-ccu-packing.py
+      - build/yoga-vhe-run203/check-rasterizer.py
       - ci/**
       - runtime/**
   workflow_dispatch:
@@ -26,7 +27,7 @@ jobs:
       - name: Upload the A7xx bundle and SHA-256
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: AdrenoMetal-a7xx-ccu-fix
+          name: AdrenoMetal-a7xx-zclamp-fix
           path: ${{ runner.temp }}/a7xx-artifact/
           if-no-files-found: error
           compression-level: 0

@@ -216,17 +216,19 @@
     REG32(&r, GRAS_RAST_CNTL, 0, AF(GRAS_RAST_CNTL, MODE, E(POLYMODE6_TRIANGLES)));
 #endif
     REG32(&r, VPC_PS_RAST_CNTL, 0, AF(VPC_PS_RAST_CNTL, MODE, E(POLYMODE6_TRIANGLES)));
-    for (unsigned i = 0; i < 16; i++) {
+    // GRAS has per-viewport bounds on both targets. A7xx has one shared RB pair.
+    for (unsigned i = 0; i < A8XX_REG_GRAS_CL_VIEWPORT_ZCLAMP_MIN__ARRAY_COUNT; i++) {
         REG32(&r, GRAS_CL_VIEWPORT_ZCLAMP_MIN, i, AdrenoF32(0.0));
         REG32(&r, GRAS_CL_VIEWPORT_ZCLAMP_MAX, i, AdrenoF32(1.0));
-#if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
-        REG32(&r, RB_VIEWPORT_ZCLAMP_MIN, i, AdrenoF32(0.0));
-        REG32(&r, RB_VIEWPORT_ZCLAMP_MAX, i, AdrenoF32(1.0));
-#else
+#if !(defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX)
         REG32(&r, RB_VIEWPORT_ZCLAMP_MIN_REG, i, AdrenoF32(0.0));
         REG32(&r, RB_VIEWPORT_ZCLAMP_MAX_REG, i, AdrenoF32(1.0));
 #endif
     }
+#if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
+    REG32(&r, RB_VIEWPORT_ZCLAMP_MIN, 0, AdrenoF32(0.0));
+    REG32(&r, RB_VIEWPORT_ZCLAMP_MAX, 0, AdrenoF32(1.0));
+#endif
     cs_crb(cs, &r);
     // ZSA: fd6_zsa_state_create<A8XX> for the bound MTLDepthStencilState. Metal tests only attached aspects: without a
     // depth attachment depth is off, without a stencil attachment stencil is off; compare Always with no write (depth)
