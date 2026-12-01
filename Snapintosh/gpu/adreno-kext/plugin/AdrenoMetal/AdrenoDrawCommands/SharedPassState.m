@@ -10,28 +10,17 @@
 // M.emit_gmem_cache_cntl_sysmem: fd6_calc_gmem_cache_offsets sysmem half.
 static void emit_gmem_cache_cntl_sysmem(AdrenoCS *cs) {
 #if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
-    // Adreno X1-85 (gen70500): 6 CCUs, 3 MiB GMEM.
-    const uint64_t numCCU = 6, gmem = 3ull * 1024 * 1024;
-    const uint64_t colorFraction = 1, colorSize = 64 * 1024, depthFraction = 1, depthSize = 64 * 1024;
-    const uint64_t attrSize = 65536;
-    uint64_t offset = gmem;
-    const uint64_t attrOffset = offset = offset - numCCU * attrSize;
-    const uint64_t colorOffset = offset = offset - numCCU * colorSize;
-    const uint64_t depthOffset = offset - numCCU * depthSize;
-    // A7xx stores GMEM address bit 21 in a separate field for each cache.
-    const unsigned offsetHighShift = 21;
+    // X1-85 uses six full-size CCUs in sysmem mode. Mesa's gen2 layout puts depth at zero and color
+    // after the 256 KiB per-CCU depth allocation. VPC GMEM attribute storage starts with A7xx gen3.
+    const uint64_t colorOffset = 6 * 256 * 1024;
+    const unsigned offsetHighShift = 21; // A7xx stores address bit 21 in a separate field.
     const uint64_t offsetLowMask = (1ull << offsetHighShift) - 1;
     AdrenoRegs r; regs_reset(&r);
-    REG32(&r, RB_CCU_CACHE_CNTL, 0, AF(RB_CCU_CACHE_CNTL, DEPTH_CACHE_SIZE, depthFraction) |
-          AF(RB_CCU_CACHE_CNTL, DEPTH_OFFSET_HI, depthOffset >> offsetHighShift) |
-          AFS(RB_CCU_CACHE_CNTL, DEPTH_OFFSET, depthOffset & offsetLowMask) |
-          AF(RB_CCU_CACHE_CNTL, COLOR_CACHE_SIZE, colorFraction) |
+    REG32(&r, RB_CCU_CACHE_CNTL, 0, AF(RB_CCU_CACHE_CNTL, DEPTH_CACHE_SIZE, E(CCU_CACHE_SIZE_FULL)) |
+          AF(RB_CCU_CACHE_CNTL, COLOR_CACHE_SIZE, E(CCU_CACHE_SIZE_FULL)) |
           AF(RB_CCU_CACHE_CNTL, COLOR_OFFSET_HI, colorOffset >> offsetHighShift) |
           AFS(RB_CCU_CACHE_CNTL, COLOR_OFFSET, colorOffset & offsetLowMask));
-    REG32(&r, VPC_ATTR_BUF_GMEM_SIZE, 0, AF(VPC_ATTR_BUF_GMEM_SIZE, VALUE, attrSize));
-    REG32(&r, VPC_ATTR_BUF_GMEM_BASE, 0, AF(VPC_ATTR_BUF_GMEM_BASE, VALUE, attrOffset));
-    REG32(&r, PC_ATTR_BUF_GMEM_SIZE, 0, AF(PC_ATTR_BUF_GMEM_SIZE, VALUE, attrSize));
-    cs_crb(cs, &r);
+    cs_pkt4(cs, &r);
 #else
     const uint64_t numCCU = 8, gmem = 21ull * 1024 * 1024;
     const uint64_t colorFraction = 0, colorSize = 128 * 1024, depthFraction = 3, depthSize = 192 * 1024;
@@ -79,6 +68,16 @@ static uint64_t sp_update_all(void) {
            AF(SP_UPDATE_CNTL, GS_STATE, 1) | AF(SP_UPDATE_CNTL, FS_STATE, 1) | AF(SP_UPDATE_CNTL, CS_STATE, 1);
 }
 
+static uint64_t sp_restore_update(void) {
+    uint64_t update = sp_update_all();
+#if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
+    // Invalidate queued UAV and bindless loads at context restore as well as the stage state.
+    update |= AF(SP_UPDATE_CNTL, CS_UAV, 1) | AF(SP_UPDATE_CNTL, GFX_UAV, 1) |
+              AF(SP_UPDATE_CNTL, CS_BINDLESS, 0xff) | AF(SP_UPDATE_CNTL, GFX_BINDLESS, 0xff);
+#endif
+    return update;
+}
+
 // M.emit_restore: fd6_emit_restore<A8XX> + fd6_emit_static_regs<A8XX> + the sysmem gmem cache config.
 static void emit_restore(AdrenoCS *cs, AdrenoAddr border) {
     AdrenoRegs r;
@@ -91,7 +90,7 @@ static void emit_restore(AdrenoCS *cs, AdrenoAddr border) {
     cs_event(cs, E(CACHE_INVALIDATE7));
     cs_wfi(cs);
     regs_reset(&r);
-    REG32(&r, SP_UPDATE_CNTL, 0, sp_update_all());
+    REG32(&r, SP_UPDATE_CNTL, 0, sp_restore_update());
     cs_pkt4(cs, &r);
     cs_wfi(cs);
     // fd6_emit_static_non_context_regs
