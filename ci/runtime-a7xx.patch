@@ -1,0 +1,53 @@
+diff --git a/tools/build-adreno-compiler-runtime.py b/tools/build-adreno-compiler-runtime.py
+index 7371769..39ec873 100755
+--- a/tools/build-adreno-compiler-runtime.py
++++ b/tools/build-adreno-compiler-runtime.py
+@@ -5,6 +5,7 @@ from pathlib import Path
+ import argparse
+ import hashlib
+ import json
++import os
+ import importlib.util
+ import re
+ import shlex
+@@ -42,6 +43,11 @@ def main():
+     ap.add_argument('--mesa-build', type=Path, help='Verified arm64e Mesa build.json')
+     ap.add_argument('--baseline-source-ref', help='Git commit holding unchanged translation-baseline source bytes when rebuilding an edited compiler')
+     args = ap.parse_args()
++    a7xx = os.environ.get('ADRENO_TARGET_A7XX', '0')
++    if a7xx not in ('0', '1'):
++        ap.error('ADRENO_TARGET_A7XX must be 0 or 1')
++    if a7xx == '1' and not args.llvm_build:
++        ap.error('A7xx requires a source rebuild with verified arm64e dependencies')
+     compiler, out = args.compiler_root.resolve(), args.output.resolve()
+     translation = args.translation.resolve() if args.translation else None
+     assert not out.exists(), 'preserve previous attempts'
+@@ -139,6 +145,10 @@ def main():
+                     result.append(item)
+                 return result
+             include, defines, cxx = array('INC'), array('DEFS'), array('CXXF')
++            if a7xx == '1':
++                defines += ['-DADRENO_TARGET_A7XX=1', '-DADRENO_DEFAULT_CHIP_ID=0x43050c01ULL']
++                record['default_chip_id'] = '0x43050c01'
++                record['adreno_target_a7xx'] = True
+             flags = shlex.split(subprocess.check_output([llvm_config, '--cxxflags'], text=True))
+             flags = [x for x in flags if not x.startswith('-std=') and x != '-fno-exceptions']
+             cid_source = compiler / 'tools/compiler_id.py'
+@@ -153,6 +163,8 @@ def main():
+             llvm_options_hash = hashlib.sha256(json.dumps(llvm_options).encode()).hexdigest()[:8]
+             identity = re.sub(r'-o[0-9a-f]{8}\+llvm-', '-o' + mesa_options + '+llvm-', base_id)
+             identity += '+arm64e-' + llvm_options_hash
++            if a7xx == '1':
++                identity += '+a7xx-43050c01'
+             record['compiler_id'] = identity
+             record['llvm_options'] = llvm_options
+             for name in cid.SRC:
+@@ -177,7 +189,7 @@ def main():
+         for p in archives + [compiler / 'tests/api_test.c', compiler / 'src/air2ir3_api.h']:
+             inputs[str(p)] = sha(p)
+         llvm_flags = shlex.split(subprocess.check_output([llvm_config,
+-            '--ldflags', '--libs', 'core', 'bitreader', 'bitwriter', 'passes', 'irreader',
++            *(['--link-static'] if a7xx == '1' else []), '--ldflags', '--libs', 'core', 'bitreader', 'bitwriter', 'passes', 'irreader',
+             'analysis', 'transformutils', 'ipo', 'scalaropts', 'instcombine', '--system-libs'], text=True))
+         inputs[str(llvm_config)] = sha(llvm_config)
+         if args.llvm_build:
