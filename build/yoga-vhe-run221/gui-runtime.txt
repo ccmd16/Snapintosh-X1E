@@ -1,0 +1,179 @@
+CONTAINER e47a02d7-c7a5-4a70-a126-b27f7c24210e
+VOLUME role=1 uuid=f9f607ec-4dc4-4a0a-aa1a-90e08336acc9 group=b216175b-3bd5-40b6-94cd-268a7e01556e snapshot=482
+WARNING: extentref tree init failed
+WARNING: snap meta tree init failed
+SYSTEM_SNAPSHOT /System/Library/CoreServices/SystemVersion.plist PRESENT inode=1152921500312109411 bytes=600
+SYSTEM_SNAPSHOT /Library/GPUBundles/AdrenoMetal.bundle ABSENT at GPUBundles parent_entries=0
+SYSTEM_SNAPSHOT /System/Library/GPUBundles/AdrenoMetal.bundle ABSENT at GPUBundles parent_entries=164
+SYSTEM_SNAPSHOT /Library/Extensions/AdrenoMetal.bundle ABSENT at Extensions parent_entries=0
+SYSTEM_SNAPSHOT /System/Library/Extensions/AdrenoMetal.bundle ABSENT at AdrenoMetal.bundle parent_entries=724
+SYSTEM_SNAPSHOT /System/Library/Extensions/AdrenoX2.kext/Contents/PlugIns/AdrenoMetal.bundle ABSENT at AdrenoX2.kext parent_entries=724
+SYSTEM_SNAPSHOT /Library/Extensions/AdrenoX2.kext/Contents/PlugIns/AdrenoMetal.bundle ABSENT at Extensions parent_entries=0
+SYSTEM_SNAPSHOT /System/Library/PrivateFrameworks/IOGPU.framework/Versions/A/Resources/AdrenoMetal.bundle ABSENT at AdrenoMetal.bundle parent_entries=2
+SYSTEM_SNAPSHOT /System/Library/Frameworks/Metal.framework/Versions/A/Resources/AdrenoMetal.bundle ABSENT at AdrenoMetal.bundle parent_entries=10
+VOLUME role=64 uuid=b216175b-3bd5-40b6-94cd-268a7e01556e group=b216175b-3bd5-40b6-94cd-268a7e01556e snapshot=0
+DATA /Library PRESENT inode=39 bytes=0
+DATA /Library/GPUBundles/AdrenoMetal.bundle PRESENT inode=48481 bytes=0
+DATA /Library/GPUBundles/AdrenoMetal.bundle/Contents/Info.plist PRESENT inode=48487 bytes=959
+DATA /Library/GPUBundles/AdrenoMetal.bundle/Contents/MacOS/AdrenoMetal PRESENT inode=48489 bytes=663888
+DATA /Library/GPUBundles/AdrenoMetal.bundle/Contents/Frameworks/libAdrenoCompiler.dylib PRESENT inode=48488 bytes=70665680
+DATA /System/Library/GPUBundles/AdrenoMetal.bundle ABSENT at GPUBundles parent_entries=7
+DATA /Library/Extensions/AdrenoMetal.bundle ABSENT at AdrenoMetal.bundle parent_entries=0
+DATA /System/Library/Extensions/AdrenoMetal.bundle ABSENT at Extensions parent_entries=7
+DATA /System/Library/Extensions/AdrenoX2.kext/Contents/PlugIns/AdrenoMetal.bundle ABSENT at Extensions parent_entries=7
+DATA /Library/Extensions/AdrenoX2.kext/Contents/PlugIns/AdrenoMetal.bundle ABSENT at AdrenoX2.kext parent_entries=0
+DATA /System/Library/PrivateFrameworks/IOGPU.framework/Versions/A/Resources/AdrenoMetal.bundle ABSENT at PrivateFrameworks parent_entries=7
+DATA /System/Library/Frameworks/Metal.framework/Versions/A/Resources/AdrenoMetal.bundle ABSENT at Frameworks parent_entries=7
+DATA /Library/LaunchDaemons/org.snapintosh.console-shell.plist ABSENT at org.snapintosh.console-shell.plist parent_entries=1
+DATA /Library/Logs/SnapintoshGUIProbe221.txt PRESENT inode=52599 bytes=1972
+GUI_RUNTIME_BEGIN
+YOGA_GUI_BEGIN 2026-12-02T12:40:21Z
+YOGA_GUI_READY pid=42
+YOGA_GUI_LOOP_START elapsed=1
+YOGA_GUI_STREAM_START pid=52 attempt=1 elapsed=2
+YOGA_GUI_FACTS rc=0 elapsed=11
+YOGA_GUI_BOOTTIME sec=1796215179 usec=747741
+YOGA_GUI_GUEST mem_bytes=28990504960 logicalcpus=12
+YOGA_GUI_STREAM_EXIT rc=0 elapsed=12
+YOGA_GUI_STREAM_START pid=84 attempt=2 elapsed=12
+YOGA_GUI_LAUNCHCTL rc=0 elapsed=256
+	state = running
+	runs = 1
+	pid = 219
+	last exit code = (never exited)
+YOGA_GUI_LAUNCHCTL rc=0 elapsed=375
+	state = running
+	runs = 1
+	pid = 219
+	last exit code = (never exited)
+YOGA_GUI_DISPLAY_BEGIN sample=1 target=380 elapsed=384
+YOGA_GUI_DISPLAY sample=1 rc=0 elapsed=414
+YOGA_GUI_PANEL sample=1 service=present count=1 active=yes mapped=yes stats=unpublished attrs=yes colors=yes timings=yes AdrenoScanoutRowBytes=11776
+YOGA_GUI_LAUNCHCTL rc=0 elapsed=474
+	state = running
+	runs = 1
+	pid = 219
+	last exit code = (never exited)
+YOGA_GUI_CPU rc=0 elapsed=484
+YOGA_GUI_PROCESS name=WindowServer pid=219 state=Rs cpu=2:29.92
+YOGA_GUI_PROBE_START elapsed=524
+YOGA_GUI_DISPLAY_BEGIN sample=2 target=520 elapsed=529
+YOGA_GUI_CPU rc=0 elapsed=549
+YOGA_GUI_PROCESS name=WindowServer pid=219 state=Rs cpu=3:32.13
+YOGA_GUI_DISPLAY sample=2 rc=0 elapsed=557
+YOGA_GUI_PANEL sample=2 service=present count=1 active=yes mapped=yes stats=unpublished attrs=yes colors=yes timings=yes AdrenoScanoutRowBytes=11776
+YOGA_GUI_PROBE_EXIT rc=124 elapsed=583
+YOGA_GUI_LAUNCHCTL rc=0 elapsed=600
+	state = running
+	runs = 1
+	pid = 219
+	last exit code = (never exited)
+YOGA_GUI_DISPLAY_BEGIN sample=3 target=590 elapsed=608
+YOGA_GUI_CPU rc=0 elapsed=627
+YOGA_GUI_PROCESS name=WindowServer pid=219 state=Rs cpu=4:41.18
+YOGA_GUI_DISPLAY sample=3 rc=0 elapsed=632
+YOGA_GUI_PANEL sample=3 service=present count=1 active=yes mapped=yes stats=unpublished attrs=yes colors=yes timings=yes AdrenoScanoutRowBytes=11776
+YOGA_GUI_DISPLAY_END started=3 expected=3 pending=none elapsed=647
+YOGA_GUI_COMPLETE elapsed=647
+
+GUI_RUNTIME_END
+DATA /Library/Logs/SnapintoshGUIProbe221-WindowServer.txt PRESENT inode=52600 bytes=9226
+WINDOWSERVER_STREAM_BEGIN
+YOGA_GUI_STREAM_BEGIN observer=42 at=2026-12-02T12:40:21Z
+Filtering the log data using "(process == "WindowServer" AND (composedMessage CONTAINS[c] "Metal" OR composedMessage CONTAINS[c] "GPU" OR composedMessage CONTAINS[c] "renderer" OR composedMessage CONTAINS[c] "assert" OR composedMessage CONTAINS[c] "abort" OR composedMessage CONTAINS[c] "error" OR composedMessage CONTAINS[c] "failed" OR composedMessage CONTAINS[c] "exception")) OR subsystem == "org.snapintosh.adreno" OR ((process == "launchd" OR process == "ReportCrash" OR process == "ReportCrashService") AND composedMessage CONTAINS[c] "WindowServer") OR (process == "WindowServer" AND (category == "DisplayState" OR composedMessage CONTAINS[c] "digital mode")) OR (process BEGINSWITH "MTLCompilerService" AND (composedMessage CONTAINS[c] "error" OR composedMessage CONTAINS[c] "failed" OR composedMessage CONTAINS[c] "compil"))"
+Timestamp               Ty Process[PID:TID]
+Filtering the log data using "(process == "WindowServer" AND (composedMessage CONTAINS[c] "Metal" OR composedMessage CONTAINS[c] "GPU" OR composedMessage CONTAINS[c] "renderer" OR composedMessage CONTAINS[c] "assert" OR composedMessage CONTAINS[c] "abort" OR composedMessage CONTAINS[c] "error" OR composedMessage CONTAINS[c] "failed" OR composedMessage CONTAINS[c] "exception")) OR subsystem == "org.snapintosh.adreno" OR ((process == "launchd" OR process == "ReportCrash" OR process == "ReportCrashService") AND composedMessage CONTAINS[c] "WindowServer") OR (process == "WindowServer" AND (category == "DisplayState" OR composedMessage CONTAINS[c] "digital mode")) OR (process BEGINSWITH "MTLCompilerService" AND (composedMessage CONTAINS[c] "error" OR composedMessage CONTAINS[c] "failed" OR composedMessage CONTAINS[c] "compil"))"
+Timestamp               Ty Process[PID:TID]
+2026-12-02 04:45:04.358 Df WindowServer[219:3b8] [com.apple.coreanimation:WindowServer] Display 1 relbuf info notification enable failed: 0xe00002c7
+2026-12-02 04:45:05.175 E  WindowServer[219:3b8] [com.apple.CoreBrightness:default] Failed to get child iterator err = 0x10000003 ((ipc/send) invalid destination port)
+2026-12-02 04:45:05.693 E  WindowServer[219:3b8] (libSMC.dylib) [SMCOpenConnection:47] Connection to AppleSMC failed
+2026-12-02 04:45:05.693 Df WindowServer[219:3b8] [com.apple.SkyLight:default] Set a breakpoint at SLSLogBreak to catch errors/faults as they are logged.
+2026-12-02 04:45:20.164 E  WindowServer[219:3b8] [com.apple.iohid:default] IOHIDSessionFilterCreateWithClass Failed to initialize filter
+2026-12-02 04:45:20.165 E  WindowServer[219:3b8] [com.apple.iohid:default] IOHIDSessionFilterCreateWithClass failed for bundle {
+    BuildMachineOSBuild = 23A344017;
+    CFBundleDevelopmentRegion = en;
+    CFBundleExecutable = HIDRMSessionFilter;
+    CFBundleIdentifier = "com.apple.HIDRMSessionFilter";
+    CFBundleInfoDictionaryVersion = "6.0";
+    CFBundleName = HIDRMSessionFilter;
+    CFBundleNumericVersion = 16809984;
+    CFBundlePackageType = BNDL;
+    CFBundleShortVersionString = "1.0";
+    CFBundleSupportedPlatforms =     (
+        MacOSX
+    );
+    CFBundleVersion = 1;
+    DTCompiler = "com.apple.compilers.llvm.clang.1_0";
+    DTPlatformBuild = "";
+    DTPlatformName = macosx;
+    DTPlatformVersion = "27.0";
+    DTSDKBuild = 26A411;
+    DTSDKName = "macosx27.0.internal";
+    DTXcode = 2700;
+    DTXcodeBuild = 27A200c;
+    LSMinimumSystemVersion = "27.0";
+    NSPrincipalClass = HIDRMSessionFilter;
+}
+2026-12-02 04:45:24.981 E  WindowServer[219:3b8] [com.apple.iohid:default] IOHIDSessionFilterCreateWithClass Failed to initialize filter
+2026-12-02 04:45:24.983 E  WindowServer[219:3b8] [com.apple.iohid:default] IOHIDSessionFilterCreateWithClass failed for bundle {
+    BuildMachineOSBuild = 23A344017;
+    CFBundleDevelopmentRegion = en;
+    CFBundleExecutable = MultitouchSessionFilter;
+    CFBundleIdentifier = "com.apple.MultitouchSessionFilter";
+    CFBundleInfoDictionaryVersion = "6.0";
+    CFBundleName = MultitouchSessionFilter;
+    CFBundleNumericVersion = 16809984;
+    CFBundlePackageType = BNDL;
+    CFBundleShortVersionString = "1.0";
+    CFBundleSupportedPlatforms =     (
+        MacOSX
+    );
+    CFBundleVersion = 1;
+    DTCompiler = "com.apple.compilers.llvm.clang.1_0";
+    DTPlatformBuild = "";
+    DTPlatformName = macosx;
+    DTPlatformVersion = "27.0";
+    DTSDKBuild = 26A411;
+    DTSDKName = "macosx27.0.internal";
+    DTXcode = 2700;
+    DTXcodeBuild = 27A200c;
+    LSMinimumSystemVersion = "27.0";
+    NSHumanReadableCopyright = "Copyright \134U00a9 2014 Apple Inc. All rights reserved.";
+    NSPrincipalClass = MTSessionFilter;
+}
+2026-12-02 04:45:33.365 E  WindowServer[219:3b8] [com.apple.SkyLight:StatusIndicator] 0[outside of RPC]: Failed to subscribe to exclaves validation notification!
+2026-12-02 04:45:49.933 Df WindowServer[219:3b8] [com.apple.BackBoard:EventDelivery] <BSCompoundAssertion:0x78748d1680> (com.apple.backboard.hid.delivery.localDelivery.preventFlushing) acquire for reason:initialization <1> acq:0x78758a3b20 count:1
+2026-12-02 04:45:49.977 Df WindowServer[219:3b8] [com.apple.BackBoard:EventDelivery] <BSCompoundAssertion:0x78748d1680> (com.apple.backboard.hid.delivery.localDelivery.preventFlushing) invalidate acq:0x78758a3b20 count:1
+2026-12-02 04:46:10.189 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] Display 1 setEnabled:1
+2026-12-02 04:46:10.194 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] Server::set_display_state display_id=1 seed=0 current_state=off target_state=off new_target_state=on
+2026-12-02 04:46:10.194 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] IOMFBDisplay::update_power_state display_id=1 current_power_state=0 target_power_state=0 new_target_power_state=1 sync=0 raw_power_state=1 power_assertions=0
+2026-12-02 04:46:10.264 Df WindowServer[219:3b8] [com.apple.coreanimation:WindowServer] Display 1 error 0xe00002c7 fetching current digital mode
+2026-12-02 04:46:10.264 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] IOMFBDisplay::set_display_state display_id=1 current_state=off target_state=on
+2026-12-02 04:46:10.264 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] Server::set_display_state display_id=1 seed=0 current_state=off target_state=on result=queued
+2026-12-02 04:46:10.272 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] IOMFBDisplay::update_power_state display_id=1 current_power_state=0 target_power_state=1 new_target_power_state=1 sync=0 raw_power_state=1 power_assertions=0
+2026-12-02 04:46:10.301 Df WindowServer[219:3b8] [com.apple.coreanimation:DisplayState] IOMFBDisplay::complete_display_state_transition display_id=1, current_state=on
+2026-12-02 04:46:11.791 Df WindowServer[219:3b8] (libMobileGestalt.dylib) failed to get to cookSyscfgColorData <private>
+2026-12-02 04:46:22.593 Df WindowServer[219:86d] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-02 04:47:09.129 Df WindowServer[219:79a] [org.snapintosh.adreno:metal] CoreAnimation APL filter: disabled (option 158)
+2026-12-02 04:47:09.129 Df WindowServer[219:79a] [org.snapintosh.adreno:metal] AdrenoMTLDevice up: port 0x7113 featureProfile 10001
+2026-12-02 04:47:17.677 Df WindowServer[219:3b8] [com.apple.SkyLight:default] Metal compositor activated.
+2026-12-02 04:47:17.686 Df WindowServer[219:3b8] [com.apple.SkyLight:default] Metal compositor activated.
+2026-12-02 04:47:24.359 F  WindowServer[219:3b8] [com.apple.coreanimation:Metal] Metal failed to load binary archive
+(null)
+2026-12-02 04:47:28.498 Df WindowServer[219:870] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-02 04:47:39.990 Df WindowServer[219:3b8] [org.snapintosh.adreno:shader-cache] shader cache ready: compiler air2ir3-src-c4bf3033937d0bde+mesa-bbeb2dca9fee-pe0b0adbf-o28567c15+llvm-22.1.8+arm64e-391a8915+a7xx-43050c01 pack absent (0 records) directory /var/folders/zz/zyxvpxvq6csfxvn_n00000b000002r/C/WindowServer/org.snapintosh.AdrenoMetal/shader-cache/b63f434dca5d8c4d
+2026-12-02 04:47:43.432 E  WindowServer[219:3b8] (AdrenoMetal) AdrenoMetal: commit not submitted after 250 ms (1 times); not waiting longer
+2026-12-02 04:48:13.768 Df WindowServer[219:a14] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-02 04:48:29.566 E  WindowServer[219:a13] [com.apple.CoreDisplay:default] [ERROR] - ColorSyncUtilsUpdateDisplayProfiles display profile info list is NULL
+2026-12-02 04:49:55.124 Df WindowServer[219:a89] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-02 04:50:33.562 Df WindowServer[219:a89] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-02 04:51:02.191 Df WindowServer[219:ddf] [com.apple.xpc:connection] [0x787543c8c0] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+
+WINDOWSERVER_STREAM_END
+DATA /Library/Logs/DiagnosticReports PRESENT inode=1634 bytes=0
+REPORT_TOTAL /Library/Logs/DiagnosticReports matches=0 entries=5
+DATA /Library/Logs/DiagnosticReports/Retired PRESENT inode=28862Warning: Unknown XF  at inode 28862
+ bytes=0
+REPORT_TOTAL /Library/Logs/DiagnosticReports/Retired matches=0 entries=0
+DATA /private/var/db/diagnostics/Persist PRESENT inode=19094 bytes=0
+REPORT_TOTAL /private/var/db/diagnostics/Persist matches=0 entries=51

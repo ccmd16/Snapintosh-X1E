@@ -1,0 +1,5 @@
+PASS run195 syntax failure reproduced on GNU bash, version 3.2.57(2)-release (aarch64-unknown-linux-gnu)
+PASS empty stream with exit code 0 reconnects and captures WindowServer
+PASS WindowServer and Metal compiler CPU samples
+PASS run222 console staging and compile preflight run alongside the GUI observer
+PASS Bash 3.2 parses the full stage and the detached observer completes after staging cleanup

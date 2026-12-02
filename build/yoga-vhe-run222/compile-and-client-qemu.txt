@@ -1,0 +1,4 @@
+Waiting for YOGA_USB_SHELL_READY. Command discarded.
+Waiting for YOGA_USB_SHELL_READY. Command discarded.
+PASS compile helper: missing tool, missing SDK, compile and exec failures, real C compile and run on Linux
+PASS host client saves bytes and sends commands after a split shell-ready marker

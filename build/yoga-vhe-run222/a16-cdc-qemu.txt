@@ -1,0 +1,1 @@
+PASS: 25 Qualcomm DWC3 takeover simulation checks (register model only)

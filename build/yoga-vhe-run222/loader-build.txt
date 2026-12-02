@@ -1,0 +1,5 @@
+PASS exact signed display probe bytes, script separation, padding and tail bounds
+PASS pinned trust input, rejection paths and exact sorted insertion
+PASS atomic three-row insertion, duplicate rejection and reserved capacity
+PASS 0 chunks and ARM64 EFI link, 384000 bytes
+SHA-256 e9dc9c61865ea48c345bc69789447a44ceed8f14930603d6a7a5b08d14f1a8e1

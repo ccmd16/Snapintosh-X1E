@@ -1,0 +1,12 @@
+[
+  {
+    "cdhash": "042679cdf0cb84f15bce15b776f2b2d3c611247b",
+    "category": 2,
+    "name": "AdrenoMetal"
+  },
+  {
+    "cdhash": "d1237ab64032690d7bb7241d2532c36f0327fc50",
+    "category": 2,
+    "name": "libAdrenoCompiler.dylib"
+  }
+]

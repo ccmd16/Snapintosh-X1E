@@ -1,0 +1,38 @@
+name: Build Yoga IOMFB display probe
+on:
+  push:
+    branches: [codex/yoga-display-probe-run221]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile and qualify the signed probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/yoga-display-probe"
+          mkdir -p "$out"
+          xcrun clang -arch arm64e -mmacosx-version-min=27.0 -fobjc-arc -fobjc-arc-exceptions \
+            -O2 -Wall -Wextra -Werror ci/yoga-display/guest-display-probe.m \
+            -framework Foundation -framework IOKit -framework IOSurface -o "$out/display-probe"
+          /usr/bin/codesign --sign - "$out/display-probe"
+          /usr/bin/codesign --verify --strict --verbose=2 "$out/display-probe"
+          test "$(/usr/bin/lipo -archs "$out/display-probe")" = arm64e
+          "$out/display-probe" --no-swap > "$out/no-swap.txt"
+          /usr/bin/grep -Eq '^ADRENO-VERDICT display status=NO_SWAP_REQUESTED row_bytes=[0-9]+ distinct=[0-9]+ surface_sha256=[a-f0-9]{64} panel_rgb_sha256=[a-f0-9]{64}$' "$out/no-swap.txt"
+          /usr/bin/codesign -dvvv "$out/display-probe" 2> "$out/signing.txt"
+          /usr/bin/grep -Eq '^CDHash=[a-f0-9]{40}$' "$out/signing.txt"
+          (cd "$out" && /usr/bin/shasum -a 256 display-probe > sha256.txt)
+          printf '%s\n' "$GITHUB_SHA" > "$out/commit.txt"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: yoga-display-probe-arm64e
+          path: ${{ runner.temp }}/yoga-display-probe
+          if-no-files-found: error
+          retention-days: 7

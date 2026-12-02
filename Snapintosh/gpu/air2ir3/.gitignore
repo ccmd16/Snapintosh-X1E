@@ -1,0 +1,19 @@
+.DS_Store
+._*
+*.orig
+*.rej
+*.dSYM/
+out/
+build/
+# Reconstructed private Apple class headers are generated locally from your KDK and never committed.
+*26A428.h
+*.kext/
+third_party/
+cache/
+results/
+scratch/
+corpus
+tools/a16ref/probes.air
+# Shader sets compiled from Apple shaders are generated locally (see README).
+tools/a16ref/render-shaders.pinned.json
+tools/p7ref/p7-shaders*.json

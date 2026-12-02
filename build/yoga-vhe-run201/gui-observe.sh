@@ -1,0 +1,159 @@
+#!/bin/bash
+set -eu
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin LC_ALL=C
+umask 077
+
+report=$1
+stream=${report%.txt}-WindowServer.txt
+work=$(/usr/bin/mktemp -d "${report%.txt}.XXXXXXXX")
+logger=
+probe=
+cpu_probe=
+display_probe=
+flusher=
+observer_seconds=${YOGA_OBSERVER_SECONDS:-520}
+collect_compiler_cpu=${YOGA_COMPILER_CPU:-0}
+collect_display_stats=${YOGA_DISPLAY_STATS:-0}
+cleanup() {
+    for child in "$logger" "$probe" "$cpu_probe" "$display_probe" "$flusher"; do
+        if [[ -n $child ]]; then kill -TERM "$child" 2>/dev/null || :; fi
+    done
+    /bin/rm -f "$work/launchctl" "$work/cpu" "$work/display"
+    /bin/rmdir "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+(
+    set -o noclobber
+    printf 'YOGA_GUI_BEGIN %s\n' "$(date -u +%FT%TZ)" >"$report"
+    printf 'YOGA_GUI_STREAM_BEGIN observer=%s at=%s\n' "$$" "$(date -u +%FT%TZ)" >"$stream"
+)
+
+predicate='(process == "WindowServer" AND (message CONTAINS[c] "Metal" OR message CONTAINS[c] "GPU" OR message CONTAINS[c] "renderer" OR message CONTAINS[c] "assert" OR message CONTAINS[c] "abort" OR message CONTAINS[c] "error" OR message CONTAINS[c] "failed" OR message CONTAINS[c] "exception")) OR subsystem == "org.snapintosh.adreno" OR ((process == "launchd" OR process == "ReportCrash" OR process == "ReportCrashService") AND message CONTAINS[c] "WindowServer")'
+if (( collect_compiler_cpu )); then
+    predicate+=' OR ((process BEGINSWITH "MTLCompilerService") AND (message CONTAINS[c] "error" OR message CONTAINS[c] "failed" OR message CONTAINS[c] "compil"))'
+fi
+attempt=0
+next_checkpoint=300
+next_cpu_sample=430
+next_display_sample=520
+next_flush=0
+printf 'YOGA_GUI_READY pid=%s\n' "$$" >>"$report"
+while (( SECONDS < observer_seconds )); do
+    if [[ -n $logger ]] && ! kill -0 "$logger" 2>/dev/null; then
+        rc=0
+        wait "$logger" || rc=$?
+        logger=
+        printf 'YOGA_GUI_STREAM_EXIT rc=%s elapsed=%s\n' "$rc" "$SECONDS" >>"$report"
+    fi
+    if [[ -z $logger ]] && (( $(wc -c <"$stream") < 60 * 1024 - 512 )); then
+        ( ulimit -f 60; exec log stream --style compact --predicate "$predicate" ) </dev/null >>"$stream" 2>&1 &
+        logger=$!
+        ((++attempt))
+        printf 'YOGA_GUI_STREAM_START pid=%s attempt=%s elapsed=%s\n' "$logger" "$attempt" "$SECONDS" >>"$report"
+    fi
+
+    if [[ -n $probe ]]; then
+        if ! kill -0 "$probe" 2>/dev/null; then
+            rc=0
+            wait "$probe" || rc=$?
+            probe=
+            printf 'YOGA_GUI_LAUNCHCTL rc=%s elapsed=%s\n' "$rc" "$SECONDS" >>"$report"
+            awk '/^[[:space:]]*(state|pid|runs|last exit code) = / {print; if (++n == 4) exit}' "$work/launchctl" >>"$report"
+        elif (( SECONDS >= probe_deadline )); then
+            kill -KILL "$probe" 2>/dev/null || :
+            wait "$probe" 2>/dev/null || :
+            probe=
+            printf 'YOGA_GUI_LAUNCHCTL rc=124 elapsed=%s\n' "$SECONDS" >>"$report"
+        fi
+    fi
+    if [[ -z $probe ]] && (( SECONDS >= next_checkpoint )); then
+        ( ulimit -f 8; exec launchctl print system/com.apple.WindowServer ) </dev/null >"$work/launchctl" 2>&1 &
+        probe=$!
+        probe_deadline=$((SECONDS + 20))
+        next_checkpoint=$((SECONDS + 100))
+    fi
+
+    if (( collect_compiler_cpu )); then
+        if [[ -n $cpu_probe ]]; then
+            if ! kill -0 "$cpu_probe" 2>/dev/null; then
+                rc=0
+                wait "$cpu_probe" || rc=$?
+                cpu_probe=
+                printf 'YOGA_GUI_CPU rc=%s elapsed=%s\n' "$rc" "$SECONDS" >>"$report"
+                if (( rc == 0 )); then
+                    awk '$1 ~ /^[0-9]+$/ {
+                        name = $4
+                        sub(/^.*\//, "", name)
+                        if (name == "WindowServer" || name ~ /^MTLCompilerService([_.].*)?$/) {
+                            printf "YOGA_GUI_PROCESS name=%s pid=%s state=%s cpu=%s\n", name, $1, $2, $3
+                            if (++n == 8) exit
+                        }
+                    }' "$work/cpu" >>"$report"
+                fi
+            elif (( SECONDS >= cpu_deadline )); then
+                kill -KILL "$cpu_probe" 2>/dev/null || :
+                wait "$cpu_probe" 2>/dev/null || :
+                cpu_probe=
+                printf 'YOGA_GUI_CPU rc=124 elapsed=%s\n' "$SECONDS" >>"$report"
+            fi
+        fi
+        if [[ -z $cpu_probe ]] && (( SECONDS >= next_cpu_sample )); then
+            ( ulimit -f 96; exec ps -axww -o pid= -o state= -o time= -o comm= ) </dev/null >"$work/cpu" 2>&1 &
+            cpu_probe=$!
+            cpu_deadline=$((SECONDS + 20))
+            next_cpu_sample=$((SECONDS + 65))
+        fi
+    fi
+
+    if (( collect_display_stats )); then
+        if [[ -n $display_probe ]]; then
+            if ! kill -0 "$display_probe" 2>/dev/null; then
+                rc=0
+                wait "$display_probe" || rc=$?
+                display_probe=
+                printf 'YOGA_GUI_DISPLAY rc=%s elapsed=%s\n' "$rc" "$SECONDS" >>"$report"
+                if (( rc == 0 )); then
+                    awk '
+                        /"AdrenoDisplayStats"[[:space:]]*=/ {
+                            split("Presents Drops Blank CopyErrors LastCopyError LastWidth LastHeight CopyTimed PublishedBytes ConsoleDisabled", keys)
+                            printf "YOGA_GUI_PANEL"
+                            for (i = 1; i <= 10; ++i) {
+                                pattern = "\"" keys[i] "\"[[:space:]]*=[[:space:]]*[[:alnum:]-]+"
+                                if (match($0, pattern)) {
+                                    value = substr($0, RSTART, RLENGTH)
+                                    sub(/.*=[[:space:]]*/, "", value)
+                                    printf " %s=%s", keys[i], value
+                                }
+                            }
+                            printf "\n"
+                            found = 1
+                            exit
+                        }
+                        END { if (!found) print "YOGA_GUI_PANEL stats=unpublished" }
+                    ' "$work/display" >>"$report"
+                fi
+            elif (( SECONDS >= display_deadline )); then
+                kill -KILL "$display_probe" 2>/dev/null || :
+                wait "$display_probe" 2>/dev/null || :
+                display_probe=
+                printf 'YOGA_GUI_DISPLAY rc=124 elapsed=%s\n' "$SECONDS" >>"$report"
+            fi
+        fi
+        if [[ -z $display_probe ]] && (( SECONDS >= next_display_sample )); then
+            ( ulimit -f 24; exec ioreg -r -c AdrenoDisplay -d 1 -l -w 0 ) </dev/null >"$work/display" 2>&1 &
+            display_probe=$!
+            display_deadline=$((SECONDS + 12))
+            next_display_sample=$((SECONDS + 100))
+        fi
+    fi
+
+    if (( SECONDS >= next_flush )) && { [[ -z $flusher ]] || ! kill -0 "$flusher" 2>/dev/null; }; then
+        /bin/sync </dev/null >/dev/null 2>&1 &
+        flusher=$!
+        next_flush=$((SECONDS + 30))
+    fi
+    /bin/sleep 8
+done
+printf 'YOGA_GUI_COMPLETE elapsed=%s\n' "$SECONDS" >>"$report"
+/bin/sync
