@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - name: Compile, exercise and sign the A7xx bundle
         run: bash ci/rebuild-arm64e.sh "$RUNNER_TEMP/yoga-signed-run215"

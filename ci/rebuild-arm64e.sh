@@ -25,7 +25,7 @@ git -C gpu/air2ir3 apply --check "$repo/ci/compiler-run215.patch"
 git -C gpu/air2ir3 apply "$repo/ci/compiler-run215.patch"
 
 plugin="$repo/Snapintosh/gpu/adreno-kext/plugin"
-[[ $(git -C "$repo" rev-parse HEAD^) == 2314d5bb1df16dd8373b3b7a3ad5daeb402ab7d5 ]]
+git -C "$repo" diff --exit-code 2314d5bb1df16dd8373b3b7a3ad5daeb402ab7d5 HEAD -- Snapintosh/ build/
 python3 "$repo/build/yoga-vhe-run198/check-ccu-packing.py"
 python3 "$repo/build/yoga-vhe-run203/check-rasterizer.py" --cc clang
 if ! xcrun --sdk macosx metal -c "$plugin/AdrenoMetal/AdrenoEmptyFragment.metal" -o "$work/empty.air"; then
@@ -89,7 +89,8 @@ import sys
 results = [json.loads((Path(sys.argv[1]) / f'{i}.json').read_text()) for i in range(3)]
 assert all(int(row['chip_id'], 16) == 0x43050c01 for row in results)
 for row in results[1:]:
-    assert any(b.get('kind') == 'device_buffer' and b.get('used') for b in row['bindings']), row['bindings']
+    bindings = row['reflection']['bindings']
+    assert any(b.get('kind') == 'device_buffer' and b.get('used') for b in bindings), bindings
 PY
 
 out="$work/plugin"
