@@ -13,6 +13,20 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Restore the pinned public IB validation table
+        shell: bash
+        run: |
+          set -euo pipefail
+          table=Snapintosh/compat/adreno-ib-tables.h
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+            "https://raw.githubusercontent.com/Snapintosh/Snapintosh/1510d8c6cebf7309390eb755bbcced9673a552fd/compat/adreno-ib-tables.h" --output "$table"
+          test "$(git hash-object --no-filters "$table")" = f08a4ccd1ee3c3a5b3f09ccbe3925fbe27df40ef
+          shasum -a 256 -c <<'EOF'
+          b3ee82f1f1dfcda4f2efafc4cd3facfd4c56b0e0275295142a93a5d8976d0caf  q1n1/tools/adreno_x2.py
+          d35d3cdf24340fd18fc7c6f1806664cd13726ec6795626f27b15ce93aa9d3cfb  q1n1/tools/adreno_x2_protect.py
+          ae502d8b42dbd370eb48c3657b66ac760d973d36066a673e946dee3831e117cc  q1n1/tools/a8xx_regs.py
+          3f076cc069c0e3ef0317299d0f9edf34ede088fafb793f19c9ad466d067b09a5  q1n1/tools/test-a16gpu-p6p7.py
+          EOF
       - name: Check the build host and compile the signed arm64e kext
         shell: bash
         run: |
