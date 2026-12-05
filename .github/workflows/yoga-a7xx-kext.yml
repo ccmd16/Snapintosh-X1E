@@ -1,0 +1,49 @@
+name: Build Yoga A7xx kernel driver
+on:
+  push:
+    branches: [codex/yoga-a7xx-kext-build]
+    paths: [.github/workflows/yoga-a7xx-kext.yml]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the build host and compile the signed arm64e kext
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+          case "$sdk_version" in 27|27.*) ;; *) exit 2;; esac
+          kdk=/Library/Developer/KDKs/KDK_27.0_26A428.kdk
+          kdk_state=absent
+          if [[ -d "$kdk" ]]; then kdk_state=present; fi
+          printf 'sdk=%s host_build=%s kdk_26A428=%s\n' "$sdk_version" "$(sw_vers -buildVersion)" "$kdk_state"
+          out="$RUNNER_TEMP/adreno-yoga-build"
+          log="$RUNNER_TEMP/adreno-yoga-build.log"
+          if ! OUT="$out" ADRENO_TARGET_A7XX=1 sh Snapintosh/gpu/adreno-kext/kext/build.sh >"$log" 2>&1; then
+            sed -nE 's@^.+/([^/]+):([0-9]+):([0-9]+): (fatal )?error:.*$@compiler error in \1:\2:\3@p' "$log" | sort -u
+            echo 'The A7xx kext build failed.'
+            exit 1
+          fi
+          kext="$out/AdrenoX2.kext"
+          /usr/bin/plutil -lint "$kext/Contents/Info.plist"
+          /usr/bin/codesign --verify --strict --verbose=2 "$kext"
+          test "$(xcrun lipo -archs "$kext/Contents/MacOS/AdrenoX2")" = arm64e
+          artifact="$RUNNER_TEMP/yoga-a7xx-kext"
+          mkdir -p "$artifact"
+          tar -czf "$artifact/AdrenoX2-Yoga-A7xx.tar.gz" -C "$out" AdrenoX2.kext
+          (cd "$artifact" && shasum -a 256 AdrenoX2-Yoga-A7xx.tar.gz >sha256.txt)
+          printf 'commit=%s\nsdk=%s\nhost_build=%s\nkdk_26A428=%s\nADRENO_TARGET_A7XX=1\n' \
+            "$GITHUB_SHA" "$sdk_version" "$(sw_vers -buildVersion)" "$kdk_state" >"$artifact/build.txt"
+      - name: Retain the kext for linking against the Yoga boot collection
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: yoga-a7xx-arm64e-kext
+          path: ${{ runner.temp }}/yoga-a7xx-kext
+          if-no-files-found: error
+          retention-days: 7
