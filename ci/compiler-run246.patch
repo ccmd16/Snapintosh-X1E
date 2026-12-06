@@ -1,0 +1,371 @@
+diff --git a/src/a8xx_sampler.c b/src/a8xx_sampler.c
+index 57e7675..b42b29e 100644
+--- a/src/a8xx_sampler.c
++++ b/src/a8xx_sampler.c
+@@ -27,6 +27,7 @@
+ #include "a8xx_sampler.h"
+ #include "adreno_common.xml.h"
+ #include "a6xx_enums.xml.h"
++#include "a6xx_descriptors.xml.h"
+ #include "a8xx_enums.xml.h"
+ #include "a8xx_descriptors.xml.h"
+ 
+@@ -106,6 +107,41 @@ void air_sampler_a8xx(const struct air_sampler *s, uint32_t d[4]) {
+   }
+ }
+ 
++void air_sampler_a6xx(const struct air_sampler *s, uint32_t d[4]) {
++  int needs_border = 0;
++  unsigned aniso = s->aniso > 1 ? (unsigned)(32 - __builtin_clz((s->aniso >> 1) < 8 ? (s->aniso >> 1) : 8)) : 0;
++  const float MAX_LOD = 4095.0f / 256.0f;
++  enum a6xx_tex_filter mag = s->mag_linear ? (aniso ? A6XX_TEX_ANISO : A6XX_TEX_LINEAR) : A6XX_TEX_NEAREST;
++  enum a6xx_tex_filter min = s->min_linear ? (aniso ? A6XX_TEX_ANISO : A6XX_TEX_LINEAR) : A6XX_TEX_NEAREST;
++  d[0] = (s->mip_filter == 2 ? A6XX_TEX_SAMP_0_MIPFILTER_LINEAR_NEAR : 0) |
++         A6XX_TEX_SAMP_0_XY_MAG(mag) | A6XX_TEX_SAMP_0_XY_MIN(min) |
++         A6XX_TEX_SAMP_0_WRAP_S(clamp_of(s->s_address, &needs_border)) |
++         A6XX_TEX_SAMP_0_WRAP_T(clamp_of(s->t_address, &needs_border)) |
++         A6XX_TEX_SAMP_0_WRAP_R(clamp_of(s->r_address, &needs_border)) |
++         A6XX_TEX_SAMP_0_LOD_BIAS(0.0f) | A6XX_TEX_SAMP_0_ANISO((enum a6xx_tex_aniso)aniso);
++  float lo, hi;
++  if (s->pixel_coords) lo = hi = 0;
++  else if (s->mip_filter != 0) { lo = fminf(fmaxf(s->lod_min, 0), MAX_LOD); hi = fminf(fmaxf(s->lod_max, 0), MAX_LOD); }
++  else { lo = fminf(fmaxf(s->lod_min, 0), 0.25f); hi = fminf(fmaxf(s->lod_max, 0), 0.25f); }
++  int chroma_linear = s->mag_linear && s->min_linear;
++  d[1] = A6XX_TEX_SAMP_1_MAX_LOD(hi) | A6XX_TEX_SAMP_1_MIN_LOD(lo) |
++         A6XX_TEX_SAMP_1_COMPARE_FUNC(cmp_adreno[s->compare < 9 ? s->compare : 8]) |
++         (s->pixel_coords ? A6XX_TEX_SAMP_1_UNNORM_COORDS : 0);
++  d[2] = A6XX_TEX_SAMP_2_REDUCTION_MODE(A6XX_REDUCTION_MODE_AVERAGE) |
++         (chroma_linear ? A6XX_TEX_SAMP_2_CHROMA_LINEAR : 0);
++  d[3] = 0;
++  if (needs_border) {
++    enum a6xx_fast_border_color fb = s->border == 2 ? A6XX_BORDER_COLOR_1_1_1_1
++                                   : s->border == 1 ? A6XX_BORDER_COLOR_0_0_0_1 : A6XX_BORDER_COLOR_0_0_0_0;
++    d[2] |= A6XX_TEX_SAMP_2_FASTBORDERCOLOR(fb) | A6XX_TEX_SAMP_2_FASTBORDERCOLOREN;
++  }
++}
++
++void air_sampler_pack(unsigned gen, const struct air_sampler *s, uint32_t d[4]) {
++  if (gen >= 8) air_sampler_a8xx(s, d);
++  else air_sampler_a6xx(s, d);
++}
++
+ int air_sampler_json(const struct air_sampler *s, char *out, size_t n) {
+   return snprintf(out, n,
+     "{\"s_address\":\"%s\",\"t_address\":\"%s\",\"r_address\":\"%s\",\"mag_filter\":\"%s\",\"min_filter\":\"%s\","
+diff --git a/src/a8xx_sampler.h b/src/a8xx_sampler.h
+index 3705f37..968e4d2 100644
+--- a/src/a8xx_sampler.h
++++ b/src/a8xx_sampler.h
+@@ -11,7 +11,9 @@ struct air_sampler {
+   float lod_min, lod_max;
+ };
+ void air_sampler_decode(uint64_t w, struct air_sampler *s);
++void air_sampler_a6xx(const struct air_sampler *s, uint32_t d[4]);
+ void air_sampler_a8xx(const struct air_sampler *s, uint32_t d[4]);
++void air_sampler_pack(unsigned gen, const struct air_sampler *s, uint32_t d[4]);
+ unsigned air_sampler_compare_to_adreno(unsigned air_compare);   /* 0xffffffff for an invalid value */
+ int air_sampler_json(const struct air_sampler *s, char *out, size_t n);
+ #ifdef __cplusplus
+diff --git a/src/air2ir3/cli.cpp b/src/air2ir3/cli.cpp
+index 8392fe8..1dff859 100644
+--- a/src/air2ir3/cli.cpp
++++ b/src/air2ir3/cli.cpp
+@@ -35,7 +35,7 @@ static const char *USAGE =
+   "  --verify-variant v.ir3v  reload a blob with ir3_retrieve_variant and disassemble it\n";
+ 
+ int main(int argc, char **argv) {
+-  uint64_t chip = 0x44070041;        // Adreno X2-90 (Mesa freedreno_devices.py)
++  uint64_t chip = ADRENO_DEFAULT_CHIP_ID;        // Default: X2-90 (0x44070041) or X1-85 (0x43050c01)
+   AirOptions o;
+   bool keyOnlyMode = false, listFcs = false; std::string trimArg;
+   const char *path = nullptr, *jsonOut = nullptr, *variantOut = nullptr, *verifyPath = nullptr;
+diff --git a/src/air2ir3/library.cpp b/src/air2ir3/library.cpp
+index cf6e320..e987301 100644
+--- a/src/air2ir3/library.cpp
++++ b/src/air2ir3/library.cpp
+@@ -6,6 +6,7 @@
+ struct air2ir3_compiler {
+   uint64_t chip = 0;
+   fd_dev_id id = {};
++  fd_dev_info dev_info = {};
+   ir3_compiler *c = nullptr;
+ };
+ 
+@@ -484,7 +485,11 @@ static CompileOut compile_internal(air2ir3_compiler *C, const void *air, size_t
+   // unique ids, CACHE-FORMAT.md 3.2.  In the library (verify2 item 4) so an online compile carries
+   // the same sidecar as the cache entry.
+   std::vector<const AirBinding *> csamp;
+-  for (auto &bd : R.bindings) if (bd.kind == "constexpr_sampler") csamp.push_back(&bd);
++  for (auto &bd : R.bindings) if (bd.kind == "constexpr_sampler") {
++    air_sampler as_repack; air_sampler_decode(bd.sampler_word, &as_repack);
++    air_sampler_pack(C->c->gen, &as_repack, bd.a8xx_desc);
++    csamp.push_back(&bd);
++  }
+   std::sort(csamp.begin(), csamp.end(), [](const AirBinding *x, const AirBinding *y) { return x->slot < y->slot; });
+   std::string sidm, csl = "[";
+   for (auto *bd : csamp) {
+@@ -562,13 +567,18 @@ uint32_t air2ir3_format_class(uint32_t f) {
+   default: return AIR_FMT_NATIVE;
+   }
+ }
++#ifndef ADRENO_DEFAULT_CHIP_ID
++#define ADRENO_DEFAULT_CHIP_ID 0x44070041ULL
++#endif
+ air2ir3_compiler *air2ir3_compiler_create(uint64_t chip, char **error) {
+   nirValidationPolicy();
+-  if (!chip) chip = 0x44070041;                 // Adreno X2-90 (Mesa freedreno_devices.py)
++  if (!chip) chip = ADRENO_DEFAULT_CHIP_ID;     // Default: X2-90 (0x44070041) or X1-85 (0x43050c01)
+   auto *C = new air2ir3_compiler;
+   C->chip = chip; C->id.chip_id = chip;
+   const struct fd_dev_info *info = fd_dev_info_raw(&C->id);
+   if (!info) { if (error) *error = dupstr("chip id not known to this Mesa"); delete C; return nullptr; }
++  C->dev_info = *info;
++  C->dev_info.props.has_fs_tex_prefetch = false;
+   glsl_type_singleton_init_or_ref();
+   ir3_compiler_options copts = {};
+   // BINDING-ABI.md: FS bindless set 4 carries the framebuffer-fetch descriptors at
+@@ -578,7 +588,7 @@ air2ir3_compiler *air2ir3_compiler_create(uint64_t chip, char **error) {
+   copts.lower_base_vertex = true;
+   copts.push_ubo_with_preamble = true;
+   copts.disable_cache = true;
+-  C->c = ir3_compiler_create(nullptr, &C->id, info, &copts);
++  C->c = ir3_compiler_create(nullptr, &C->id, &C->dev_info, &copts);
+   if (!C->c) { glsl_type_singleton_decref(); if (error) *error = dupstr("ir3_compiler_create failed"); delete C; return nullptr; }
+   return C;
+ }
+diff --git a/src/air2ir3/translator.cpp b/src/air2ir3/translator.cpp
+index 5237f47..cb7e789 100644
+--- a/src/air2ir3/translator.cpp
++++ b/src/air2ir3/translator.cpp
+@@ -8,8 +8,7 @@ struct PtrVal {
+   enum Kind { UBO, GLOBAL, SHARED, SAMPLER_CONST, CONSTDATA, PRIVATE } kind;
+   nir_variable *var = nullptr;     // PRIVATE: uint8 array
+   int index = -1;                 // UBO index
+-  nir_def *addr64 = nullptr;      // GLOBAL base
+-  nir_def *off = nullptr;         // 32-bit byte offset
++  nir_def *off = nullptr;         // GLOBAL: absolute 64-bit address; others: 32-bit byte offset
+   const GlobalVariable *gv = nullptr;
+ };
+ 
+@@ -55,7 +54,7 @@ struct Translator {
+   std::map<const PHINode *, nir_variable *> phiVars;
+   // Pointer phis (docs/USERSPACE-GRAPHICS-20261019.md, RenderBox's path and alpha-effect shaders): a 32-bit offset from
+   // one base (root, or the single threadgroup / constant-data space when root is null), or a 64-bit device address.
+-  struct PtrPhi { nir_variable *var = nullptr; PtrVal::Kind kind = PtrVal::GLOBAL; Value *root = nullptr; bool addr64 = false; };
++  struct PtrPhi { nir_variable *var = nullptr; PtrVal::Kind kind = PtrVal::GLOBAL; Value *root = nullptr; };
+   std::map<const PHINode *, PtrPhi> ptrPhis;
+   std::vector<std::pair<nir_variable *, unsigned>> outs;     // per return scalar: var (nullptr = inactive), comp
+   std::map<std::string, int> varyingSlot;                    // name -> VAR slot (sorted-name order)
+@@ -190,14 +189,12 @@ struct Translator {
+   static bool sameBase(const PtrVal &a, const PtrVal &c) {
+     if (a.kind != c.kind) return false;
+     switch (a.kind) {
+-    case PtrVal::SHARED: case PtrVal::CONSTDATA: return true;      // one space each: offsets are absolute
++    case PtrVal::GLOBAL: case PtrVal::SHARED: case PtrVal::CONSTDATA: return true;
+     case PtrVal::UBO: return a.index == c.index;
+-    case PtrVal::GLOBAL: return a.addr64 && a.addr64 == c.addr64;
+     case PtrVal::PRIVATE: return a.var && a.var == c.var;
+     default: return false;
+     }
+   }
+-  nir_def *globalAddress(const PtrVal &p) { return nir_iadd(&b, p.addr64, nir_u2u64(&b, p.off)); }
+   PtrPhi ptrPhiOf(PHINode *PN) {
+     std::set<Value *> roots, seen; ptrRoots(PN, roots, seen);
+     if (roots.count(nullptr)) die("phi of pointers that are loaded, made from integers or returned by calls: " + str(PN));
+@@ -206,29 +203,53 @@ struct Translator {
+     if (kinds.count(-1)) die("phi of unsupported pointers (sampler state or unknown arguments): " + str(PN));
+     PtrPhi pp; pp.kind = (PtrVal::Kind)*kinds.begin();
+     if (roots.size() == 1) pp.root = *roots.begin();
+-    else if (kinds.size() == 1 && (pp.kind == PtrVal::SHARED || pp.kind == PtrVal::CONSTDATA)) pp.root = nullptr;
+-    else if (kinds.size() == 1 && pp.kind == PtrVal::GLOBAL) pp.addr64 = true;
+-    else die("phi of pointers into different buffers or address spaces (" + std::to_string(roots.size()) + " objects): " + str(PN));
+-    pp.var = nir_local_variable_create(b.impl, pp.addr64 ? glsl_uint64_t_type() : glsl_uint_type(), "pphi");
++    else if (kinds.size() != 1 || (pp.kind != PtrVal::GLOBAL && pp.kind != PtrVal::SHARED && pp.kind != PtrVal::CONSTDATA))
++      die("phi of pointers into different buffers or address spaces (" + std::to_string(roots.size()) + " objects): " + str(PN));
++    pp.var = nir_local_variable_create(b.impl, pp.kind == PtrVal::GLOBAL ? glsl_uint64_t_type() : glsl_uint_type(), "pphi");
+     return pp;
+   }
+   PtrVal ptrPhiBase(const PtrPhi &pp) { if (pp.root) return ptr(pp.root); PtrVal p{pp.kind}; return p; }
+   PtrVal ptrPhiValue(const PtrPhi &pp) {
+-    nir_def *l = nir_load_var(&b, pp.var);
+-    if (pp.addr64) { PtrVal p{PtrVal::GLOBAL}; p.addr64 = l; p.off = nir_imm_int(&b, 0); return p; }
+-    PtrVal p = ptrPhiBase(pp); p.off = l; return p;
++    PtrVal p = ptrPhiBase(pp); p.off = nir_load_var(&b, pp.var); return p;
+   }
+   void storePtrPhi(const PtrPhi &pp, Value *in, PHINode *PN) {
+-    if (isa<UndefValue>(in)) { nir_store_var(&b, pp.var, pp.addr64 ? nir_imm_int64(&b, 0) : nir_imm_int(&b, 0), 1); return; }
+-    PtrVal p = ptr(in);
+-    if (pp.addr64) {
+-      if (p.kind != PtrVal::GLOBAL || !p.addr64) die("pointer phi incoming value is not a device-buffer pointer: " + str(PN));
+-      nir_store_var(&b, pp.var, globalAddress(p), 1); return;
++    if (isa<UndefValue>(in)) {
++      nir_store_var(&b, pp.var, pp.kind == PtrVal::GLOBAL ? nir_imm_int64(&b, 0) : nir_imm_int(&b, 0), 1);
++      return;
+     }
++    PtrVal p = ptr(in);
+     if (!sameBase(p, ptrPhiBase(pp))) die("pointer phi incoming value has another base than the phi: " + str(PN));
+     nir_store_var(&b, pp.var, p.off, 1);
+   }
+ 
++  nir_def *gepAddress(const GEPOperator *gep, const PtrVal &p) {
++    const unsigned indexBits = DL.getIndexTypeSizeInBits(gep->getType());
++    const unsigned addressBits = p.off->bit_size;
++    if (indexBits > 64) die("GEP index width is unsupported: " + str(gep));
++    APInt constantOffset(indexBits, 0);
++    SmallMapVector<Value *, APInt, 4> variableOffsets;
++    if (!gep->collectOffset(DL, indexBits, variableOffsets, constantOffset))
++      die("GEP offset: " + str(gep));
++    nir_def *address = nir_iadd(&b, p.off, nir_imm_intN_t(&b, constantOffset.getSExtValue(), addressBits));
++    for (auto &entry : variableOffsets) {
++      nir_def *index = get1(entry.first);
++      if (index->bit_size == 1)
++        index = nir_ineg(&b, nir_b2iN(&b, index, addressBits));
++      else if (index->bit_size != addressBits)
++        index = nir_i2iN(&b, index, addressBits);
++      nir_def *stride = nir_imm_intN_t(&b, entry.second.getSExtValue(), addressBits);
++      address = nir_iadd(&b, address, nir_imul(&b, index, stride));
++    }
++    if (p.kind == PtrVal::GLOBAL && indexBits < addressBits) {
++      // A narrow GEP index wraps within the low bits of the original pointer.
++      const APInt mask = APInt::getLowBitsSet(addressBits, indexBits);
++      nir_def *high = nir_iand(&b, p.off, nir_imm_intN_t(&b, (~mask).getSExtValue(), addressBits));
++      nir_def *low = nir_iand(&b, address, nir_imm_intN_t(&b, mask.getSExtValue(), addressBits));
++      address = nir_ior(&b, high, low);
++    }
++    return address;
++  }
++
+   PtrVal ptr(Value *V) {
+     auto it = ptrs.find(V);
+     if (it != ptrs.end()) return it->second;
+@@ -271,17 +292,9 @@ struct Translator {
+     }
+     if (auto *GEP = dyn_cast<GEPOperator>(V)) {
+       PtrVal p = ptr(GEP->getPointerOperand());
+-      unsigned bw = DL.getIndexTypeSizeInBits(GEP->getType());
+-      APInt constOff(bw, 0);
+-      SmallMapVector<Value *, APInt, 4> varOffs;
+-      if (!GEP->collectOffset(DL, bw, varOffs, constOff)) die("GEP offset: " + str(V));
+-      nir_def *o = nir_iadd_imm(&b, p.off, (int64_t)constOff.getSExtValue());
+-      for (auto &kv : varOffs) {
+-        nir_def *iv = get1(kv.first);
+-        iv = iv->bit_size == 32 ? iv : nir_i2i32(&b, iv);
+-        o = nir_iadd(&b, o, nir_imul_imm(&b, iv, kv.second.getSExtValue()));
+-      }
+-      p.off = o; ptrs[V] = p; return p;
++      p.off = gepAddress(GEP, p);
++      ptrs[V] = p;
++      return p;
+     }
+     if (auto *C = dyn_cast<ConstantExpr>(V)) if (C->getOpcode() == Instruction::AddrSpaceCast || C->getOpcode() == Instruction::BitCast) return ptr(C->getOperand(0));
+     die("unsupported pointer: " + str(V));
+@@ -300,7 +313,7 @@ struct Translator {
+     Type *E = T->getScalarType();
+     unsigned n = isa<FixedVectorType>(T) ? cast<FixedVectorType>(T)->getNumElements() : 1;
+     unsigned bs = bits(E);
+-    nir_def *off = nir_iadd_imm(&b, p.off, extra);
++    nir_def *off = nir_iadd(&b, p.off, nir_imm_intN_t(&b, extra, p.off->bit_size));
+     if (bs < 16 && (p.kind == PtrVal::PRIVATE)) {
+       for (unsigned i = 0; i < n; i++) {
+         nir_def *byte = load(p, nir_iadd_imm(&b, off, i), 1, 8, 1);
+@@ -311,8 +324,9 @@ struct Translator {
+     if (bs < 16) {                                    // bool / i8: load the containing dword, extract bytes
+       for (unsigned i = 0; i < n; i++) {
+         nir_def *o = nir_iadd_imm(&b, off, i);
+-        nir_def *dw = load(p, nir_iand_imm(&b, o, ~3u), 1, 32, 4);
+-        nir_def *byte = nir_ubitfield_extract(&b, dw, nir_imul_imm(&b, nir_iand_imm(&b, o, 3), 8), nir_imm_int(&b, 8));
++        nir_def *dw = load(p, nir_iand(&b, o, nir_imm_intN_t(&b, -4, o->bit_size)), 1, 32, 4);
++        nir_def *byteOffset = nir_iand_imm(&b, nir_u2u32(&b, o), 3);
++        nir_def *byte = nir_ubitfield_extract(&b, dw, nir_imul_imm(&b, byteOffset, 8), nir_imm_int(&b, 8));
+         out.push_back(bs == 1 ? nir_ine_imm(&b, byte, 0) : nir_u2uN(&b, byte, bs));
+       }
+       return;
+@@ -327,7 +341,7 @@ struct Translator {
+     }
+     if (p.kind == PtrVal::GLOBAL) {
+       _nir_load_global_indices ix = {}; ix.align_mul = align; ix.align_offset = 0;
+-      return _nir_build_load_global(&b, n, bs, nir_iadd(&b, p.addr64, nir_u2u64(&b, off)), ix);
++      return _nir_build_load_global(&b, n, bs, off, ix);
+     }
+     if (p.kind == PtrVal::CONSTDATA) {
+       _nir_load_constant_indices ix = {}; ix.base = 0; ix.range = ~0u; ix.align_mul = align;
+@@ -349,7 +363,7 @@ struct Translator {
+   void store(const PtrVal &p, nir_def *off, nir_def *v, unsigned align) {
+     if (p.kind == PtrVal::GLOBAL) {
+       _nir_store_global_indices ix = {}; ix.write_mask = (1u << v->num_components) - 1; ix.align_mul = align;
+-      _nir_build_store_global(&b, v, nir_iadd(&b, p.addr64, nir_u2u64(&b, off)), ix); return;
++      _nir_build_store_global(&b, v, off, ix); return;
+     }
+     if (p.kind == PtrVal::SHARED) {
+       _nir_store_shared_indices ix = {}; ix.write_mask = (1u << v->num_components) - 1; ix.align_mul = align;
+@@ -371,7 +385,8 @@ struct Translator {
+     unsigned n = isa<FixedVectorType>(T) ? cast<FixedVectorType>(T)->getNumElements() : 1;
+     std::vector<nir_def *> c(v.begin() + idx, v.begin() + idx + n); idx += n;
+     for (auto &d : c) if (d->bit_size == 1) d = nir_b2i8(&b, d);
+-    store(p, nir_iadd_imm(&b, p.off, extra), vec(c), std::max<unsigned>(align, c[0]->bit_size / 8));
++    nir_def *off = nir_iadd(&b, p.off, nir_imm_intN_t(&b, extra, p.off->bit_size));
++    store(p, off, vec(c), std::max<unsigned>(align, c[0]->bit_size / 8));
+   }
+   // Convert loaded/system values to the bit sizes of the LLVM argument type.
+   std::vector<nir_def *> coerce(std::vector<nir_def *> v, Type *T) {
+diff --git a/src/air2ir3/translator_args.cpp b/src/air2ir3/translator_args.cpp
+index 9ad319d..1cda30b 100644
+--- a/src/air2ir3/translator_args.cpp
++++ b/src/air2ir3/translator_args.cpp
+@@ -211,15 +211,16 @@ inline void Translator::setupArgs() {
+       bd.present = a.present;
+       if (a.location < 0 || a.location > 30) die("buffer index " + std::to_string(a.location) + " out of range");
+       if (a.addrspace == 2) {
+-        p.kind = PtrVal::UBO; p.index = a.location; if (a.used) maxUbo = std::max(maxUbo, a.location);
++        p.kind = PtrVal::UBO; p.index = a.location; p.off = nir_imm_int(&b, 0);
++        if (a.used) maxUbo = std::max(maxUbo, a.location);
+         bd.kind = "ubo"; bd.slot = a.location; bd.minimum_bytes = a.bufferSize;
+       } else if (a.addrspace == 1) {   // device buffer: 64-bit GPU VA from the device-address table (UBO driver_table_ubo, ABI v6)
+         p.kind = PtrVal::GLOBAL;
+         if (a.used) {
+           _nir_load_ubo_indices ix = {}; ix.align_mul = 8; ix.range = ~0u;
+-          p.addr64 = nir_pack_64_2x32(&b, _nir_build_load_ubo(&b, 2, 32, nir_imm_int(&b, driverTableUbo()), nir_imm_int(&b, 8 * a.location), ix));
++          p.off = nir_pack_64_2x32(&b, _nir_build_load_ubo(&b, 2, 32, nir_imm_int(&b, driverTableUbo()), nir_imm_int(&b, 8 * a.location), ix));
+           maxUbo = std::max(maxUbo, R.driver_table_ubo);
+-        }
++        } else p.off = nir_imm_int64(&b, 0);
+         bd.kind = "device_buffer"; bd.slot = 8 * a.location;
+       } else if (a.addrspace == 3) {
+         // threadgroup(n) buffer argument (setThreadgroupMemoryLength:atIndex:).  Its size is only
+@@ -238,7 +239,6 @@ inline void Translator::setupArgs() {
+         report += line + " threadgroup(" + std::to_string(a.location) + ") -> shared memory at driver-table offset\n";
+         continue;
+       } else die("buffer in address space " + std::to_string(a.addrspace) + " as an argument");
+-      p.off = nir_imm_int(&b, 0);
+       ptrs[A] = p;
+       R.bindings.push_back(bd);
+       line += " buffer(" + std::to_string(a.location) + ") addrspace " + std::to_string(a.addrspace) +
+diff --git a/src/air2ir3/translator_insts.cpp b/src/air2ir3/translator_insts.cpp
+index 52113c7..eec4d79 100644
+--- a/src/air2ir3/translator_insts.cpp
++++ b/src/air2ir3/translator_insts.cpp
+@@ -64,10 +64,6 @@ inline void Translator::inst(Instruction &I) {
+     nir_def *c = get1(S->getCondition());
+     PtrVal t = ptr(TV), f = ptr(FV);
+     if (sameBase(t, f)) { PtrVal p = t; p.off = nir_bcsel(&b, c, t.off, f.off); ptrs[&I] = p; return; }
+-    if (t.kind == PtrVal::GLOBAL && f.kind == PtrVal::GLOBAL && t.addr64 && f.addr64) {
+-      PtrVal p{PtrVal::GLOBAL}; p.addr64 = nir_bcsel(&b, c, globalAddress(t), globalAddress(f)); p.off = nir_imm_int(&b, 0);
+-      ptrs[&I] = p; return;
+-    }
+     die("select of pointers into different buffers or address spaces: " + str(&I));
+   }
+   if (auto *S = dyn_cast<SelectInst>(&I)) {
+diff --git a/src/build.sh b/src/build.sh
+index 9e13b93..cd6e25b 100755
+--- a/src/build.sh
++++ b/src/build.sh
+@@ -30,6 +30,9 @@ DEFS=(-D__STDC_CONSTANT_MACROS -D__STDC_FORMAT_MACROS -D__STDC_LIMIT_MACROS -DHA
+       -DHAVE___BUILTIN_CLZ -DHAVE___BUILTIN_CLZLL -DHAVE___BUILTIN_CTZ -DHAVE___BUILTIN_FFS -DHAVE___BUILTIN_FFSLL
+       -DHAVE___BUILTIN_POPCOUNT -DHAVE___BUILTIN_POPCOUNTLL -DHAVE___BUILTIN_UNREACHABLE -DHAVE___BUILTIN_EXPECT
+       -DHAVE_FUNC_ATTRIBUTE_PACKED -DHAVE_FUNC_ATTRIBUTE_UNUSED -DHAVE_FUNC_ATTRIBUTE_NORETURN -DHAVE_STRUCT_TIMESPEC -DMESA_DEBUG=0)
++if [[ "${ADRENO_TARGET_A7XX:-0}" == "1" ]]; then
++  DEFS+=(-DADRENO_DEFAULT_CHIP_ID=0x43050c01ULL)
++fi
+ IR3LIBS=($B/src/freedreno/ir3/libfreedreno_ir3.a $B/src/freedreno/isa/libir3encode.a $B/src/freedreno/isa/libir3decode.a
+       $B/src/compiler/isaspec/libisaspec.a $B/src/freedreno/common/libfreedreno_common.a)
+ BASELIBS=($B/src/compiler/nir/libnir.a $B/src/compiler/libcompiler.a $B/src/util/libmesa_util.a $B/src/util/libmesa_util_simd.a

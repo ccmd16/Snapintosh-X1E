@@ -1,0 +1,28 @@
+name: Build X1-85 signed compiler (run246)
+on:
+  push:
+    branches: [codex/yoga-a7xx-run246]
+permissions:
+  contents: read
+concurrency:
+  group: yoga-a7xx-run246
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compile, exercise and sign the A7xx bundle
+        run: bash ci/rebuild-arm64e.sh "$RUNNER_TEMP/yoga-signed-run246"
+      - name: Upload signed bundle and provenance
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: AdrenoMetal-a7xx-noprefetch
+          path: ${{ runner.temp }}/yoga-signed-run246
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
