@@ -87,7 +87,7 @@ index cf6e320..e987301 100644
  struct air2ir3_compiler {
    uint64_t chip = 0;
    fd_dev_id id = {};
-+  fd_dev_info dev_info = {};
++  struct fd_dev_info dev_info = {};
    ir3_compiler *c = nullptr;
  };
  
