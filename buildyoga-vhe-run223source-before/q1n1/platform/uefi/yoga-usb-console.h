@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: MIT */
+#pragma once
+
+#include "call-service.h"
+#include "qcom-dwc3.h"
+
+/* X1E80100 USB1 SS1, wired to the front-left connector on Yoga Slim 7x.
+ * See the Linux board DTS and gcc-x1e80100.c for the topology and clocks. */
+#define YOGA_CDC_BASE UINT64_C(0x0a800000)
+#define YOGA_CDC_QSCRATCH UINT64_C(0x0a8f8800)
+#define YOGA_CDC_GCC_PAGE UINT64_C(0x001a1000)
+
+enum yoga_cdc_status {
+    YOGA_CDC_UNAVAILABLE, YOGA_CDC_CLOCKS_OFF, YOGA_CDC_WRONG_ROLE,
+    YOGA_CDC_INIT_FAILED, YOGA_CDC_ACTIVE, YOGA_CDC_LOST, YOGA_CDC_STOPPED,
+};
+
+struct yoga_usb_console {
+    struct qdwc3 device;
+    struct qdwc3_saved saved;
+    uint64_t cursor, skipped, bytes_in, bytes_out, shell_cursor;
+    uint64_t resets, disconnects;
+    unsigned status, active, ready, shell_matched, shell_ready;
+    int init_rc;
+    uint32_t hs, ss;
+};
+
+void yoga_usb_console_start(struct yoga_usb_console *, uint8_t *dma);
+void yoga_usb_console_stop(struct yoga_usb_console *);
+void yoga_usb_console_poll(struct yoga_usb_console *, struct q1n1_console_view *, int input_enabled);

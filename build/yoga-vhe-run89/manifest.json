@@ -1,0 +1,30 @@
+{
+  "profile": "j614sap-26A428",
+  "layout_source": "measured",
+  "ramdisk_included": false,
+  "framebuffer_included": false,
+  "host_counter_hz": 19200000,
+  "host_region": {
+    "base": "0x880000000",
+    "size": 32212254720
+  },
+  "host_required_bytes": 3691053056,
+  "guest_bytes": 3221225472,
+  "guest_and_bootstrap_end": "0x94d000000",
+  "guest_time_budget_seconds": 30,
+  "entry_va": "0xfffffe000c624000",
+  "entry_pa": "0x8856a0000",
+  "device_tree_va": "0xfffffe0006f94000",
+  "device_tree_bytes": 378376,
+  "ttbr1_pa": "0x88e800000",
+  "params_pa": "0x88000c000",
+  "work_pa": "0x94d000000",
+  "work_bytes": 251658240,
+  "report_pa": "0x95c000000",
+  "report_bytes": 65536,
+  "chunk_count": 550,
+  "monitor_bytes": 409758,
+  "monitor_sha256": "b8b60023ad44cb1a9b7ee894644509fd56572f63cacc808e9da3e9a06d44da4b",
+  "guest_image_bytes": 140410136,
+  "guest_image_sha256": "acc19317b5d64c8d15b15e3bf7b54bd212d3441d02bf7bce787adb4135ed219b"
+}

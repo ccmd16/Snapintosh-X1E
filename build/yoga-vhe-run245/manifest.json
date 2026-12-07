@@ -1,0 +1,152 @@
+{
+  "profile": "j614sap-26A428-installed-27g-adreno-a7xx-i2c1-auxkc",
+  "layout_source": "measured",
+  "ramdisk_included": false,
+  "isc_included": false,
+  "ans_window_bytes": 116526153728,
+  "ans_reservation_pa": "0xfbc000000",
+  "gpu_pool_reservation_pa": "0xfbc500000",
+  "gpu_pool_reservation_bytes": 31522816,
+  "adreno_chip_id": "0x43050c01",
+  "auxkc_sha256": "34a7fa353d09e9d1f0165fd35fec753aa2e18bb934b32dc24703e41e760a345b",
+  "txm_native_helper_pa": "0xfbe310000",
+  "txm_native_work_pa": "0xfbbcc0000",
+  "txm_aspace_wide": true,
+  "class_proof_wide": true,
+  "container_uuid": "e47a02d7-c7a5-4a70-a126-b27f7c24210e",
+  "volume_group_uuid": "B216175B-3BD5-40B6-94CD-268A7E01556E",
+  "system_uuid": "F9F607EC-4DC4-4A0A-AA1A-90E08336ACC9",
+  "root_snapshot_name": "com.apple.os.update-5203530F8BB20B9DABC5CE76A0FFE87CCC885EE69B8A5488C24B458A7555E3AB",
+  "trust_cache_entries": 18375,
+  "trust_cache_sha256": "6b88077c887eea721ca465d294bee558b58c6e37772032cda72bcfdc82619274",
+  "framebuffer_included": false,
+  "host_counter_hz": 19200000,
+  "host_region": {
+    "base": "0x880000000",
+    "size": 32212254720
+  },
+  "host_required_bytes": 31109349376,
+  "guest_bytes": 28991029248,
+  "guest_and_bootstrap_end": "0xfad000000",
+  "guest_time_budget_seconds": 1200,
+  "entry_va": "0xfffffe000c624000",
+  "entry_pa": "0x8856a0000",
+  "device_tree_va": "0xfffffe0006f94000",
+  "device_tree_bytes": 232832,
+  "ttbr1_pa": "0x88e800000",
+  "params_pa": "0x88000c000",
+  "work_pa": "0xfad000000",
+  "work_bytes": 251658240,
+  "report_pa": "0xfbe420000",
+  "report_bytes": 65536,
+  "chunk_count": 2302,
+  "monitor_bytes": 514592,
+  "monitor_sha256": "3892e1a8dca9857f3e994cf62c3488b7ce41b4ceaf6a90c66919ec3a7169995c",
+  "guest_image_bytes": 206258888,
+  "guest_image_sha256": "db94d8b80eecba174dbcef93d0d8fbcea15a51b677cb5913984cadedc3e752d3",
+  "verification_run": "run245",
+  "loader_source": "yoga-vhe-run245/snapboot-boot-yoga.efi",
+  "loader_sha256": "ff8afc73f1901e8f6af9028d58f7b939827ac9b24246a590c17a915e51d69c98",
+  "loader_bytes": 401408,
+  "prior_install_snaplog_seq": 179,
+  "gui_probe": {
+    "script_sha256": "7048614edb38040271109ead0e64debfcd44828482d7718d788bdeb6810a7656",
+    "virtual_tail_lba": 28448512,
+    "watchdog_s": 1200,
+    "report": "/Library/Logs/SnapintoshGUIProbe245-{boot_seconds}-{boot_microseconds}.txt",
+    "observer_seconds": 620,
+    "native_presentation_only": true,
+    "network_sample_targets": [
+      70,
+      410
+    ],
+    "display_sample_targets": [
+      300,
+      440,
+      550
+    ],
+    "network_configured": false
+  },
+  "image_io_profile": {
+    "snaplog_magic": "YOIMGIO1",
+    "guest_sha_enabled": true,
+    "buffer_capacity": 8388608,
+    "buffer_fallback_capacity": 4194304
+  },
+  "a7xx_install": {
+    "archive_sha256": "7a9947ca10d33ec1179bcb6e37a9a000321f824a704ec4b083bc83612e4032a1",
+    "archive_bytes": 0,
+    "plugin_cdhash": "5d2070eef48690771db7b75c882fc2087ac5f1c2",
+    "chunks": 0,
+    "actions_run": 46830430775,
+    "commit_sha": "b43c2f152f09e9a0de9ef24d11208dfbae2ee81c",
+    "previous_plugin_cdhash": "b6a8ad052c83d1909c9de72cc55f9edc4ff611d3",
+    "compiler_cdhash": "f009a76d3938d00b88a30efe1444a3dee2fbcf03"
+  },
+  "usb_console": {
+    "port": "left-front",
+    "protocol": "cdc-acm",
+    "serial": "YOGA-SNAPBOOT-CDC",
+    "requires_firmware_device_role": false,
+    "console_input": "only after the launchd multi-user shell marker",
+    "role_retry_seconds": 180,
+    "role_retry_interval_seconds": 1,
+    "role_trace_record": "YOGAROL1",
+    "snaplog_record": "YOGACDC2",
+    "host_takeover": "guarded SS1 idle-host transition",
+    "console_poll_ms": 2,
+    "manual_stop_marker": "YOGA_LIVE_END uid=0 nonce="
+  },
+  "monitor_step_rearm_writes": "changed_registers_only",
+  "display_probe": {
+    "actions_run": 46879943057,
+    "commit": "22facad66f86f9360739f2fb345547df21b23e59",
+    "artifact": 15600914475,
+    "sha256": "055f8c86267c4d0f814d381e289534b0ee960abcb63962b94fb209113b54eb00",
+    "cdhash": "c0f4f0dae6341b884b7b71620649ee6984b7b3a0",
+    "bytes": 55712,
+    "lba": 28448528,
+    "budget_seconds": 225,
+    "arguments": [
+      "--wait",
+      "8",
+      "--hold",
+      "30",
+      "--report-base",
+      "NativePresent"
+    ],
+    "report": "/Library/Logs/SnapintoshGUIProbe245-{boot_seconds}-{boot_microseconds}-NativePresent.txt",
+    "start_after": "WindowServer sample completion or its bounded timeout"
+  },
+  "yoga_firmware_preflight": {
+    "snaplog_record": "YOGAFW01",
+    "extra_ram_bytes": 1073741824,
+    "usb_protocol_inventory_only": true
+  },
+  "monitor_service_detail": false,
+  "full_console": {
+    "bytes": 4194304,
+    "archive": "YOGACON1"
+  },
+  "boot_experiment": {
+    "parent": "run244",
+    "cdc_keepalive_transport": "CDC bulk",
+    "cdc_keepalive_ack": "YOGA_CDC_LEASE_RENEWED",
+    "cdc_keepalive_interval_seconds": 30,
+    "cdc_keepalive_grace_seconds": 300,
+    "observer_seconds": 1300,
+    "windowserver_sample_budget_seconds": 165,
+    "efi_cdc_sources": [
+      "snapboot-boot.c",
+      "yoga-usb-console.c"
+    ],
+    "efi_cdc_link_symbol": "yoga_usb_console_heartbeat",
+    "startup_optimization": "Reuse the validated EL2 step translation guard; retain SNAP_YOGA_STEP_BITFIELD=1",
+    "native_uid_probe": "Same verified probe, WindowServer UID, no swap, 40 s",
+    "display_diagnostics": [
+      "keepsyms=1"
+    ],
+    "pmgr_fix": "T6041 FRC0/FRC1 backed by 24MHz guest clock + perf-group zero readback",
+    "gui_fix": "Prune dummy /vram, patch /product/artwork-display-gamut P3->sRGB in UEFI ADT, and disable CAEnableDisplayICC/CAEnableIOSurfaceCompression/CAEnableFramebufferCompression/CAEnableDeepFramebuffer in com.apple.coreanimation.plist, .GlobalPreferences.plist, and com.apple.WindowServer.plist before WindowServer starts"
+  }
+}

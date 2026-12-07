@@ -1,0 +1,31 @@
+{
+  "profile": "j700ap-26A428",
+  "layout_source": "measured",
+  "ramdisk_included": false,
+  "framebuffer_included": false,
+  "host_counter_hz": 19200000,
+  "host_region": {
+    "base": "0x880000000",
+    "size": 32212254720
+  },
+  "host_required_bytes": 704708608,
+  "guest_bytes": 402653184,
+  "guest_and_bootstrap_end": "0x89b000000",
+  "guest_time_budget_seconds": 15,
+  "entry_va": "0xfffffe000c264000",
+  "entry_pa": "0x8852e0000",
+  "device_tree_va": "0xfffffe0006f94000",
+  "device_tree_bytes": 350572,
+  "ttbr1_pa": "0x88d800000",
+  "params_pa": "0x88000c000",
+  "work_pa": "0x89b000000",
+  "work_bytes": 251658240,
+  "report_pa": "0x8aa000000",
+  "report_bytes": 65536,
+  "chunk_count": 356,
+  "monitor_bytes": 408110,
+  "monitor_sha256": "d0e8b4105d76ff9cdec39aca8aca3b28d0065d79da86c236d5d17623782f390e",
+  "resource_report_sha256": "b1b3dc9651c22c3516153f8d6d19c8dcb94402ffe88724b9f1d6a49e6c8bc2eb",
+  "guest_image_bytes": 129123420,
+  "guest_image_sha256": "ae2848ecf77e5b88b9415dca8b5a98bdf680a6090b36d89904ab275df9054715"
+}

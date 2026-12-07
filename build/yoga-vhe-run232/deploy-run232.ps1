@@ -1,0 +1,70 @@
+$ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
+$here=Join-Path $env:USERPROFILE 'Documents\工程机\Snapintosh-X1E\build\yoga-vhe-run232'
+$oldHash='B3633EECD5A941ABEA820F1115709D761E253B42B4F0ECEC67CA3D5AB7E8ED06'
+$probeHash='9FEAD59C8C603A3FEF71545FF90D58478253E316224209C2352548B809047D97'
+$target='F:\EFI\q1n1\snapboot-boot-yoga.efi'
+$source=Join-Path $here 'snapboot-boot-yoga.efi'
+
+function Hash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+
+$p=Get-Partition -DriveLetter F
+$d=Get-Disk -Number $p.DiskNumber
+$v=Get-Volume -DriveLetter F
+if ($d.Number -ne 1 -or $d.BusType -ne 'USB' -or $d.IsBoot -or $d.IsSystem -or $p.PartitionNumber -ne 2 -or $v.FileSystem -ne 'FAT32') {
+    throw 'The expected external EFI partition is not F.'
+}
+$log=Get-Partition -DiskNumber $d.Number -PartitionNumber 3
+if ($log.Guid -ne '{0114761e-34bd-4987-b628-dfa77ce94e86}' -or $log.Offset -ne 3238002688 -or $log.Size -ne 268435456) {
+    throw 'Dedicated SNAPLOG partition does not match the Yoga disk manifest.'
+}
+if ((Hash $target) -ne $oldHash -or (Hash $source) -ne $probeHash -or (Get-Item -LiteralPath $source).Length -ne 336896) {
+    throw 'EFI hashes do not match the verified build and run231 backup manifest.'
+}
+if ((Hash 'F:\Snapboot\xnuboot.bin') -ne '5A2A0A18431B92EDDE6600F7A842105F467CB46A5F02EB4A47CD0096B6EAF417') {
+    throw 'Installed run231 monitor pin does not match the new EFI.'
+}
+$startup=Get-Content -LiteralPath 'F:\startup.nsh' -Raw
+if ($startup -notmatch 'slbounce-always\.efi' -or $startup -notmatch 'snapboot-boot-yoga\.efi') {
+    throw 'The expected external startup chain is different.'
+}
+$moment=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$backupDir=Join-Path $here ('usb-backup-'+$moment+'-run231')
+[void][IO.Directory]::CreateDirectory($backupDir)
+$backup=Join-Path $backupDir 'snapboot-boot-yoga.efi'
+[IO.File]::Copy($target,$backup)
+if ((Hash $backup) -ne $oldHash) { throw 'run231 EFI EFI backup verification failed.' }
+
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class YogaComProbeFile {
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool MoveFileEx(string existing, string target, int flags);
+}
+'@
+$staged=$target+'.com-probe-'+$moment+'.new'
+try {
+    $stream=[IO.FileStream]::new($staged,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try {
+        $bytes=[IO.File]::ReadAllBytes($source)
+        $stream.Write($bytes,0,$bytes.Length)
+        $stream.Flush($true)
+    } finally { $stream.Dispose() }
+    if ((Hash $staged) -ne $probeHash -or (Hash $target) -ne $oldHash) { throw 'EFI staging verification failed.' }
+    if (-not [YogaComProbeFile]::MoveFileEx($staged,$target,9)) {
+        throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+    if ((Hash $target) -ne $probeHash) { throw 'run232 EFI readback did not match.' }
+} finally {
+    if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged }
+}
+$receipt=[pscustomobject]@{
+    scenario='run232'; target=$target; usb_disk=$d.Number; partition=$p.PartitionNumber;
+    bytes=(Get-Item -LiteralPath $target).Length; sha256=$probeHash; original_sha256=$oldHash;
+    original_backup=$backup; verified_readback=$true; installed_at=(Get-Date -Format o)
+}
+$json=$receipt | ConvertTo-Json
+[IO.File]::WriteAllText((Join-Path $here 'usb-deployment.json'),$json,[Text.UTF8Encoding]::new($false))
+'PASS external EFI readback'
+$json
