@@ -1,0 +1,31 @@
+name: Build Yoga A7xx AdrenoMetal (run251)
+on:
+  push:
+    branches: [codex/yoga-a7xx-run251]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build and verify the signed arm64e bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash ci/build-a7xx-run251.sh "$RUNNER_TEMP/a7xx-build" "$RUNNER_TEMP/a7xx-artifact"
+      - name: Upload the A7xx bundle and SHA-256
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: AdrenoMetal-a7xx-run251
+          path: ${{ runner.temp }}/a7xx-artifact/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

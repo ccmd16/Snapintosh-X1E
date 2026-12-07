@@ -334,7 +334,11 @@
     // PRIM_MODE_SYSMEM: build_prim_mode (fd6_emit.cc) / tu6_emit_prim_mode_sysmem: a fragment function that reads its
     // attachments in sysmem flushes per overlapping primitive (Metal's raster-order framebuffer fetch).
     regs_reset(&r);
-    REG32(&r, GRAS_SC_CNTL, 0, AF(GRAS_SC_CNTL, SINGLE_PRIM_MODE, fb->count ? E(FLUSH_PER_OVERLAP_AND_OVERWRITE) : E(NO_FLUSH)));
+    REG32(&r, GRAS_SC_CNTL, 0, AF(GRAS_SC_CNTL, SINGLE_PRIM_MODE, fb->count ? E(FLUSH_PER_OVERLAP_AND_OVERWRITE) : E(NO_FLUSH))
+#if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
+          | AF(GRAS_SC_CNTL, CCUSINGLECACHELINESIZE, 2)
+#endif
+          );
     cs_crb(cs, &r);
     if (plan) cs_replay(cs, plan->_tailWords, plan->_tailRelocs, plan->_tailResources);   // driver constant data
     else {

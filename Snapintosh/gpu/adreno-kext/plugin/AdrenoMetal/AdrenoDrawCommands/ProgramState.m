@@ -482,7 +482,11 @@ static uint32_t emit_program_linkage(AdrenoCS *cs, NSDictionary *vs, NSDictionar
     sysvalRegs += 2 * ((uint64_t)Valid(coord) + (uint64_t)Valid(zwcoord));
     REG32(&r, SP_PS_CNTL_1, 0, AF(SP_PS_CNTL_1, SYSVAL_REGS_COUNT, sysvalRegs) | AF(SP_PS_CNTL_1, DEFER_WAVE_ALLOC_DIS, 1) |
           AF(SP_PS_CNTL_1, EVICT_BUF_MODE, 1));
-    REG32(&r, SP_PS_WAVE_CNTL, 0, AF(SP_PS_WAVE_CNTL, VARYINGS, totalIn > 0));
+    REG32(&r, SP_PS_WAVE_CNTL, 0, AF(SP_PS_WAVE_CNTL, VARYINGS, totalIn > 0)
+#if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
+          | AF(SP_PS_WAVE_CNTL, THREADSIZE, PInt(PDict(fs, @"info"), @"double_threadsize") ? E(THREAD128) : E(THREAD64))
+#endif
+          );
     BOOL needSize = Valid(perspCenterRHW);
     uint64_t coordMask = PU(fs, @"fragcoord_compmask");
 #define INTERP_FIELDS(REG) (AF(REG, IJ_PERSP_PIXEL, Valid(perspPixel)) | AF(REG, IJ_PERSP_CENTROID, Valid(perspCentroid)) | \
