@@ -432,8 +432,11 @@ static NSUInteger shaderCost(AdrenoShader *s) {
     air2ir3_program_result program = {0};
     AdrenoShader *shader = nil;
     @try {
-        if (p_air2ir3_compile_program(compiler, &info, &result, &program))
-            return reject(error, result.error ? [NSString stringWithUTF8String:result.error] : @"Adreno shader compilation failed");
+        if (p_air2ir3_compile_program(compiler, &info, &result, &program)) {
+            NSString *msg = result.error ? [NSString stringWithUTF8String:result.error] : @"Adreno shader compilation failed";
+            os_log_error(cache_log(), "shader compile failed for %{public}@: %{public}@", input.entry ?: @"?", msg);
+            return reject(error, msg);
+        }
         if (!result.blob || !result.blob_size || result.blob_size > (16u << 20) ||
             !result.sidecar_json || !result.sidecar_size || result.sidecar_size > (8u << 20) ||
             strnlen(result.key_hex, sizeof(result.key_hex)) != 64)

@@ -16,6 +16,7 @@
 #import "AdrenoMTLObjects.h"
 #import "AdrenoCompilerInput.h"
 #import "AdrenoShader.h"
+#import <os/log.h>
 
 typedef struct { unsigned short major; unsigned char minor, patch; } AdrenoArchVersion;   // MTLTargetDeviceArchVersion
 @interface MTLTargetDeviceArchitecture : NSObject
@@ -117,25 +118,59 @@ typedef struct { unsigned short major; unsigned char minor, patch; } AdrenoArchV
     if (!v.input || (d.fragmentFunction && !f.input) ||
         !vertexEntryMatches ||
         (d.fragmentFunction && ![f.input.entry isEqualToString:d.fragmentFunction.name])) {
-        if (err) *err = v.inputError ?: f.inputError ?: @"Compiler variant does not match the render pipeline entry";
+        NSString *msg = v.inputError ?: f.inputError ?: @"Compiler variant does not match the render pipeline entry";
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline refused (vs=%{public}@ fs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil", msg);
+        if (err) *err = msg;
         return nil;
     }
     AdrenoRenderPipelineState *p = [[AdrenoRenderPipelineState alloc] initWithDevice:self pipelineStateDescriptor:d];
-    p.vertexCode = [AdrenoShader compileInput:v.input descriptor:d safeConstlen:NO error:err];
-    if (!p.vertexCode) return nil;
+    NSString *localErr = nil;
+    p.vertexCode = [AdrenoShader compileInput:v.input descriptor:d safeConstlen:NO error:&localErr];
+    if (!p.vertexCode) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline VS compile failed (vs=%{public}@ fs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil", localErr ?: @"?");
+        if (err) *err = localErr;
+        return nil;
+    }
     // No fragment function (RenderBox's stencil-only path_edges): the built-in empty fragment stage, with every colour
     // write disabled by the captured fixed state (AdrenoDrawCommands.m), as Metal draws such a pipeline.
-    AdrenoCompilerInput *fragmentInput = d.fragmentFunction ? f.input : [AdrenoCompilerInput emptyFragmentInput:err];
-    if (!fragmentInput) return nil;
-    p.fragmentCode = [AdrenoShader compileInput:fragmentInput descriptor:d safeConstlen:NO error:err];
-    if (!p.fragmentCode) return nil;
+    AdrenoCompilerInput *fragmentInput = d.fragmentFunction ? f.input : [AdrenoCompilerInput emptyFragmentInput:&localErr];
+    if (!fragmentInput) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline empty FS failed (vs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", localErr ?: @"?");
+        if (err) *err = localErr;
+        return nil;
+    }
+    p.fragmentCode = [AdrenoShader compileInput:fragmentInput descriptor:d safeConstlen:NO error:&localErr];
+    if (!p.fragmentCode) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline FS compile failed (vs=%{public}@ fs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil", localErr ?: @"?");
+        if (err) *err = localErr;
+        return nil;
+    }
     NSUInteger trim = [AdrenoShader trimVertex:p.vertexCode fragment:p.fragmentCode];
-    if (trim == NSUIntegerMax) { if (err) *err = @"Missing shader constant budget"; return nil; }
-    if (trim & 1) p.vertexCode = [AdrenoShader compileInput:v.input descriptor:d safeConstlen:YES error:err];
-    if (trim & 2) p.fragmentCode = [AdrenoShader compileInput:fragmentInput descriptor:d safeConstlen:YES error:err];
-    if (!p.vertexCode || !p.fragmentCode) return nil;
-    p.programLinkage = [AdrenoShader linkVertex:p.vertexCode fragment:p.fragmentCode error:err];
-    if (!p.programLinkage) return nil;
+    if (trim == NSUIntegerMax) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline missing const budget (vs=%{public}@ fs=%{public}@)",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil");
+        if (err) *err = @"Missing shader constant budget";
+        return nil;
+    }
+    if (trim & 1) p.vertexCode = [AdrenoShader compileInput:v.input descriptor:d safeConstlen:YES error:&localErr];
+    if (trim & 2) p.fragmentCode = [AdrenoShader compileInput:fragmentInput descriptor:d safeConstlen:YES error:&localErr];
+    if (!p.vertexCode || !p.fragmentCode) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline trim recompile failed (vs=%{public}@ fs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil", localErr ?: @"?");
+        if (err) *err = localErr;
+        return nil;
+    }
+    p.programLinkage = [AdrenoShader linkVertex:p.vertexCode fragment:p.fragmentCode error:&localErr];
+    if (!p.programLinkage) {
+        os_log_error(OS_LOG_DEFAULT, "AdrenoMetal: render pipeline link failed (vs=%{public}@ fs=%{public}@): %{public}@",
+                     d.vertexFunction.name ?: @"nil", d.fragmentFunction.name ?: @"nil", localErr ?: @"?");
+        if (err) *err = localErr;
+        return nil;
+    }
     p.vertex = v; p.fragment = f;
     return p;
 }

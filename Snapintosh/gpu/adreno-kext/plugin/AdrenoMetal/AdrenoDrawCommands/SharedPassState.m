@@ -117,7 +117,7 @@ static void emit_restore(AdrenoCS *cs, AdrenoAddr border) {
     REG32(&r, TPL1_PS_ROTATION_CNTL, 0, 4);
     REG32(&r, TPL1_PS_SWIZZLE_CNTL, 0, 0);
 #if defined(ADRENO_TARGET_A7XX) && ADRENO_TARGET_A7XX
-    REG32(&r, PC_MODE_CNTL, 0, 0x0000003F);
+    REG32(&r, PC_MODE_CNTL, 0, 0x00001F1F);
 #else
     REG32(&r, PC_UNKNOWN_980B, 0, 0x00800280);
     REG32(&r, PC_MODE_CNTL, 0, 0x00003F00);
