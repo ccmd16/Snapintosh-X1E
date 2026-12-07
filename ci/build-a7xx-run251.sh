@@ -82,7 +82,6 @@ record = dict(
     chip_id='0x43050c01',
     hardware='NOT RUN',
 )
-(archive.parent / 'actions-artifact.json').write_text(json.dumps(record, indent=2) + '
-')
+(archive.parent / 'actions-artifact.json').write_text(json.dumps(record, indent=2) + '\n')
 print(json.dumps(record, indent=2))
 PY
