@@ -123,7 +123,8 @@ int main(int argc, char **argv) {
         fprintf(stderr, "compile: %s\n", res.error ? res.error : "err");
         return 5;
     }
-    printf("%s\n", prog.program_json);
+    fwrite(prog.program_json, 1, prog.program_size, stdout);
+    putchar('\n');
     air2ir3_program_result_free(&prog);
     air2ir3_result_free(&res);
     air2ir3_compiler_destroy(c);
@@ -131,8 +132,10 @@ int main(int argc, char **argv) {
     return 0;
 }
 EOF
-clang -arch arm64e -O2 -I gpu/air2ir3/src "$work/check_prefetch.c" "$work/compiler/runtime/libAdrenoCompiler.dylib" -Wl,-rpath,"$work/compiler/runtime" -o "$work/check_prefetch"
-"$work/check_prefetch" "$work/gep.air" > "$work/sample_tex_2d_program.json"
+mkdir -p "$work/check_bin"
+cp -p "$work/compiler/runtime/libAdrenoCompiler.dylib" "$work/check_bin/libAdrenoCompiler.dylib"
+clang -arch arm64e -O2 -I gpu/air2ir3/src "$work/check_prefetch.c" "$work/check_bin/libAdrenoCompiler.dylib" -o "$work/check_bin/check_prefetch"
+"$work/check_bin/check_prefetch" "$work/gep.air" > "$work/sample_tex_2d_program.json"
 python3 - "$work/sample_tex_2d_program.json" <<'PY'
 import json, sys
 d = json.loads(open(sys.argv[1]).read())
